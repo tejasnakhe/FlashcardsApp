@@ -2,22 +2,33 @@ package org.example.flashcardsapp;
 
 import javafx.application.Application;
 import javafx.geometry.Insets;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
 
 import java.sql.*;
+import java.util.function.Consumer;
 
 public class FlashcardApplication extends Application {
     private static Connection jdbcconn;
+    private Button acceptButton, cancelButton;
 
     @Override
     public void start(Stage primaryStage) throws SQLException {
         primaryStage.setTitle("Flashcard");
+
+        acceptButton = createButton("Accept", 75, 25);
+        GridPane.setConstraints(acceptButton, 1, 4);
+
+        cancelButton = createButton("Cancel", 75, 25);
+        GridPane.setConstraints(cancelButton, 2, 4);
 
         GridPane grid = new GridPane();
         grid.setPadding(new Insets(10, 10, 10, 10));
@@ -25,33 +36,25 @@ public class FlashcardApplication extends Application {
         grid.setVgap(10);
 
         Label cardFront = new Label("Card Front");
-        grid.setConstraints(cardFront, 0, 1);
+        GridPane.setConstraints(cardFront, 0, 1);
         TextField cardFrontText = new TextField();
-        grid.setConstraints(cardFrontText, 1, 1);
+        GridPane.setConstraints(cardFrontText, 1, 1);
 
         Label cardBack = new Label("Card Back");
-        grid.setConstraints(cardBack, 0, 3);
+        GridPane.setConstraints(cardBack, 0, 3);
         TextField cardBackText = new TextField();
-        grid.setConstraints(cardBackText, 1, 3);
+        GridPane.setConstraints(cardBackText, 1, 3);
+
+        grid.getChildren().addAll(cardFront, cardFrontText, cardBack, cardBackText, acceptButton, cancelButton);
 
         Button createNewCard = createButton("Create New Card", 300, 30);
-        createNewCard.setOnAction(_ -> {
-                    try {
-                        createCard(jdbcconn, cardFrontText.getText(), cardBackText.getText());
-                        jdbcconn.commit();
-                    } catch (SQLException e) {
-                        throw new RuntimeException(e);
-                    }
-                }
-        );
-        grid.setConstraints(createNewCard, 0, 8);
 
         Button displayAllCards = createButton("Display All Cards", 300, 30);
         displayAllCards.setOnAction(_ -> displayCard(jdbcconn));
-        grid.setConstraints(displayAllCards, 0, 9);
 
         Button updateCard = createButton("Update Card", 300, 30);
-        updateCard.setOnAction(_ -> {
+        updateCard.setOnAction(_ ->
+        {
             try {
                 updateCard(jdbcconn, cardBackText.getText(), cardFrontText.getText());
                 jdbcconn.commit();
@@ -59,10 +62,10 @@ public class FlashcardApplication extends Application {
                 throw new RuntimeException(e);
             }
         });
-        grid.setConstraints(updateCard, 0, 10);
 
         Button deleteCard = createButton("Delete Card", 300, 30);
-        deleteCard.setOnAction(_ -> {
+        deleteCard.setOnAction(_ ->
+        {
             try {
                 deleteCard(jdbcconn, cardFrontText.getText());
                 jdbcconn.commit();
@@ -70,9 +73,25 @@ public class FlashcardApplication extends Application {
                 throw new RuntimeException(e);
             }
         });
-        grid.setConstraints(deleteCard, 0, 11);
 
-        grid.getChildren().addAll(cardFront, cardFrontText, cardBack, cardBackText);
+        createNewCard.setOnAction(_ -> {
+            createWindow(primaryStage, "New Card", grid, _ -> {
+                        try {
+                            createCard(jdbcconn, cardFrontText.getText(), cardBackText.getText());
+                            jdbcconn.commit();
+                        } catch (SQLException e) {
+                            throw new RuntimeException(e);
+                        }
+                    },
+                    _ -> {
+                        try {
+                            jdbcconn.rollback();
+                        } catch (SQLException e) {
+                            throw new RuntimeException(e);
+                        }
+                    }
+            );
+        });
 
         VBox vbox = new VBox(15, createNewCard, displayAllCards, updateCard, deleteCard);
         vbox.setPadding(new Insets(10, 10, 10, 10));
@@ -89,6 +108,31 @@ public class FlashcardApplication extends Application {
         button.setPrefSize(width, height);
 
         return button;
+    }
+
+    private void createWindow(Stage primaryStage, String windowname, Node node, Consumer<Void> acceptaction, Consumer<Void> cancelaction) {
+        Stage window = new Stage();
+        window.setTitle(windowname);
+        window.initModality(Modality.APPLICATION_MODAL);
+        window.initOwner(primaryStage);
+
+        if (acceptButton != null) {
+            acceptButton.setOnAction(_ -> {
+                acceptaction.accept(null);
+                window.close();
+            });
+        }
+
+        if (cancelButton != null) {
+            cancelButton.setOnAction(_ -> {
+                cancelaction.accept(null);
+                window.close();
+            });
+        }
+
+        window.setScene(new Scene(new StackPane(node)));
+        window.sizeToScene();
+        window.show();
     }
 
     private void closePrepStmt(PreparedStatement stmt) throws SQLException {
@@ -184,4 +228,3 @@ public class FlashcardApplication extends Application {
         }
     }
 }
-
