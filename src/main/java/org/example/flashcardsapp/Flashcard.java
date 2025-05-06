@@ -1,12 +1,23 @@
 package org.example.flashcardsapp;
 
+import java.time.LocalDate;
+
 public class Flashcard {
     private String front;
     private String back;
+    int lastReviewInterval;
+    double stability;
+    double difficulty;
+
+    LocalDate nextReviewDate;
 
     public Flashcard(String front, String back) {
         this.front = front;
         this.back = back;
+        this.lastReviewInterval = 1;
+        this.stability = 2.5;
+        this.difficulty = 2.5;
+        this.nextReviewDate = LocalDate.now();
     }
 
     public String getFront() {
@@ -23,5 +34,20 @@ public class Flashcard {
 
     public void setBack(String back) {
         this.back = back;
+    }
+
+    public static void updateFlashcard(Flashcard card, int recallQuality) {
+        double newStability = card.stability * (1 + 0.1 * (recallQuality - 3));
+        double newDifficulty = card.difficulty * (1 - 0.1 * (recallQuality - 3));
+
+        newStability = Math.max(1.0, newStability);
+        newDifficulty = Math.max(1.3, newDifficulty);
+
+        int newInterval = (int) (card.lastReviewInterval * newStability);
+
+        card.stability = newStability;
+        card.difficulty = newDifficulty;
+        card.lastReviewInterval = newInterval;
+        card.nextReviewDate = LocalDate.now().plusDays(newInterval);
     }
 }
