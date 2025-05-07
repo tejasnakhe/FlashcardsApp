@@ -14,11 +14,13 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 
 import java.sql.*;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 public class FlashcardApplication extends Application {
     private static Connection jdbcconn;
     private Button acceptButton, cancelButton;
+    private BorderPane card;
 
     @Override
     public void start(Stage primaryStage) throws SQLException {
@@ -81,6 +83,10 @@ public class FlashcardApplication extends Application {
                         try {
                             createCard(jdbcconn, cardFrontText.getText(), cardBackText.getText());
                             jdbcconn.commit();
+                            cardFrontText.clear();
+                            cardBackText.clear();
+
+                            setReviewableCards(jdbcconn);
                         } catch (SQLException e) {
                             throw new RuntimeException(e);
                         }
@@ -95,19 +101,9 @@ public class FlashcardApplication extends Application {
             );
         });
 
-        Statement stmt = jdbcconn.createStatement();
-        ResultSet jdbcrs = stmt.executeQuery("Select SUM(IsReviewable) as TotalReviewable from Card");
-        String result = "0";
-
-        if (jdbcrs.next()) {
-            result = jdbcrs.getString("TotalReviewable");
-        }
-
-        BorderPane card = new BorderPane();
+        card = new BorderPane();
         card.setStyle("-fx-background-color: lightgray; -fx-padding: 10px; -fx-border-radius: 5px; -fx-border-color: black;");
-        card.setLeft(new Text("Number of Cards to Review : "));
-        card.setRight(new Text(result));
-
+        setReviewableCards(jdbcconn);
         card.setOnMouseClicked(event -> System.out.println("Card Clicked!"));
 
         Region spacer = new Region();
@@ -235,6 +231,23 @@ public class FlashcardApplication extends Application {
             jdbcprepstmt.executeUpdate();
         } finally {
             closePrepStmt(jdbcprepstmt);
+        }
+    }
+
+    private void setReviewableCards(Connection jdbcconn) throws SQLException {
+        Statement stmt = jdbcconn.createStatement();
+        ResultSet jdbcrs = stmt.executeQuery("Select SUM(IsReviewable) as TotalReviewable from Card");
+        String result = "0";
+
+        if (jdbcrs.next()) {
+            result = jdbcrs.getString("TotalReviewable");
+        }
+
+        if(Objects.equals(result, "0") || result == null) {
+            card.setLeft(new Text("No Cards Created"));
+        } else {
+            card.setLeft(new Text("Number of Cards to Review : "));
+            card.setRight(new Text(result));
         }
     }
 
