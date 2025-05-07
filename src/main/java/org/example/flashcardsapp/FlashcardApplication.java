@@ -176,8 +176,12 @@ public class FlashcardApplication extends Application {
             ResultSet jdbcrs = stmt.executeQuery("select * from Card");
 
             while (jdbcrs.next()) {
-                System.out.println("Front: " + jdbcrs.getString("Front") + "\n" +
-                        "Back: " + jdbcrs.getString("Back") + "\n");
+                if(jdbcrs.getString("Front").isEmpty() || jdbcrs.getString("Back").isEmpty()) {
+                    System.out.println("No cards to Display");
+                } else {
+                    System.out.println("Front: " + jdbcrs.getString("Front") + "\n" +
+                            "Back: " + jdbcrs.getString("Back") + "\n");
+                }
             }
         } catch (SQLException e) {
             throw new RuntimeException(e);
