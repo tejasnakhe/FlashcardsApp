@@ -2,14 +2,14 @@ package org.example.flashcardsapp;
 
 import javafx.application.Application;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.GridPane;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
+import javafx.scene.text.Text;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
@@ -22,6 +22,8 @@ public class FlashcardApplication extends Application {
 
     @Override
     public void start(Stage primaryStage) throws SQLException {
+        setConnection();
+
         primaryStage.setTitle("Flashcard");
 
         acceptButton = createButton("Accept", 75, 25);
@@ -93,14 +95,31 @@ public class FlashcardApplication extends Application {
             );
         });
 
-        VBox vbox = new VBox(15, createNewCard, displayAllCards, updateCard, deleteCard);
-        vbox.setPadding(new Insets(10, 10, 10, 10));
-        vbox.setStyle("-fx-alignment: center;");
-        primaryStage.setScene(new Scene(vbox));
+        Statement stmt = jdbcconn.createStatement();
+        ResultSet jdbcrs = stmt.executeQuery("Select SUM(IsReviewable) as TotalReviewable from Card");
+        String result = "0";
+
+        if (jdbcrs.next()) {
+            result = jdbcrs.getString("TotalReviewable");
+        }
+
+        BorderPane card = new BorderPane();
+        card.setStyle("-fx-background-color: lightgray; -fx-padding: 10px; -fx-border-radius: 5px; -fx-border-color: black;");
+        card.setLeft(new Text("Number of Cards to Review : "));
+        card.setRight(new Text(result));
+
+        card.setOnMouseClicked(event -> System.out.println("Card Clicked!"));
+
+        Region spacer = new Region();
+        spacer.setPrefHeight(Region.USE_COMPUTED_SIZE);
+        VBox.setVgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
+
+        VBox vbox = new VBox(15, card, spacer, createNewCard);
+        vbox.setPadding(new javafx.geometry.Insets(10, 10, 10, 10));
+        vbox.setAlignment(Pos.BOTTOM_CENTER);
+        primaryStage.setScene(new Scene(vbox, 400, 300));
         primaryStage.sizeToScene();
         primaryStage.show();
-
-        setConnection();
     }
 
     private Button createButton(String displayText, double width, double height) {
@@ -155,7 +174,7 @@ public class FlashcardApplication extends Application {
 
     private void createCard(Connection jdbcconn, String front, String back)
             throws SQLException {
-        String insertSQL = "Insert into Card values (?,?)";
+        String insertSQL = "Insert into Card values (?,?,1)";
         PreparedStatement jdbcprepstmt = null;
 
         try {
@@ -176,7 +195,7 @@ public class FlashcardApplication extends Application {
             ResultSet jdbcrs = stmt.executeQuery("select * from Card");
 
             while (jdbcrs.next()) {
-                if(jdbcrs.getString("Front").isEmpty() || jdbcrs.getString("Back").isEmpty()) {
+                if (jdbcrs.getString("Front").isEmpty() || jdbcrs.getString("Back").isEmpty()) {
                     System.out.println("No cards to Display");
                 } else {
                     System.out.println("Front: " + jdbcrs.getString("Front") + "\n" +
