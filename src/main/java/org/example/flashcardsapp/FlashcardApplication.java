@@ -213,15 +213,46 @@ public class FlashcardApplication extends Application {
 
     private void reviewWindow(Stage primaryStage) {
         Label Question = new Label("Sample Question");
+        Label Answer = new Label("Sample Answer");
+        Answer.setVisible(false);
+        ResultSet jdbcrs;
+
+        try {
+            Statement stmt = jdbcconn.createStatement();
+            jdbcrs = stmt.executeQuery("select * from Card");
+
+            if (jdbcrs.next()) {
+                if (jdbcrs.getString("Front").isEmpty() || jdbcrs.getString("Back").isEmpty()) {
+                    System.out.println("No cards to Display");
+                } else {
+                    Question.setText(jdbcrs.getString("Front"));
+                    Answer.setText(jdbcrs.getString("Back"));
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+
         Button showAnswer = createButton("Show Answer", 300, 30);
+        showAnswer.setOnAction(_ -> Answer.setVisible(true));
+
         Region spacer = createRegion();
+        acceptButton.setText("Next");
         HBox hbox = new HBox(50, acceptButton, cancelButton);
 
         VBox vbox = createVBox();
-        vbox.getChildren().addAll(Question, spacer, showAnswer, hbox);
+        vbox.getChildren().addAll(Question, Answer, spacer, showAnswer, hbox);
 
         createWindow(primaryStage, "New Card", vbox, 250, 300, _ -> {
-                    System.out.println("Accept");
+                    try {
+                        Answer.setVisible(false);
+                        if (jdbcrs.next()) {
+                            Question.setText(jdbcrs.getString("Front"));
+                            Answer.setText(jdbcrs.getString("Back"));
+                        }
+                    } catch (SQLException e) {
+                        throw new RuntimeException(e);
+                    }
                 },
                 _ -> {
                     System.out.println("Cancel");
@@ -278,7 +309,7 @@ public class FlashcardApplication extends Application {
         if (acceptButton != null) {
             acceptButton.setOnAction(_ -> {
                 acceptaction.accept(null);
-                window.close();
+//                window.close();
             });
         }
 
