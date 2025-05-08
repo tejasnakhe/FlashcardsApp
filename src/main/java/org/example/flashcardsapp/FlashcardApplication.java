@@ -106,78 +106,13 @@ public class FlashcardApplication extends Application {
         setReviewableCards(jdbcconn);
         card.setOnMouseClicked(event -> reviewWindow(primaryStage));
 
-        Region spacer = new Region();
-        spacer.setPrefHeight(Region.USE_COMPUTED_SIZE);
-        VBox.setVgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
+        Region spacer = createRegion();
+        VBox vbox = createVBox();
+        vbox.getChildren().addAll(card, spacer, createNewCard);
 
-        VBox vbox = new VBox(15, card, spacer, createNewCard);
-        vbox.setPadding(new javafx.geometry.Insets(25, 25, 25, 25));
-        vbox.setAlignment(Pos.BOTTOM_CENTER);
         primaryStage.setScene(new Scene(vbox, 400, 300));
         primaryStage.sizeToScene();
         primaryStage.show();
-    }
-
-    private Button createButton(String displayText, double width, double height) {
-        Button button = new Button(displayText);
-        button.setPrefSize(width, height);
-
-        return button;
-    }
-
-    private void createWindow(Stage primaryStage, String windowname, Node node, Consumer<Void> acceptaction, Consumer<Void> cancelaction) {
-        Stage window = new Stage();
-        window.setTitle(windowname);
-        window.initModality(Modality.APPLICATION_MODAL);
-        window.initOwner(primaryStage);
-
-        if (acceptButton != null) {
-            acceptButton.setOnAction(_ -> {
-                acceptaction.accept(null);
-                window.close();
-            });
-        }
-
-        if (cancelButton != null) {
-            cancelButton.setOnAction(_ -> {
-                cancelaction.accept(null);
-                window.close();
-            });
-        }
-
-        window.setScene(new Scene(new StackPane(node)));
-        window.sizeToScene();
-        window.show();
-    }
-
-    private void createWindow(Stage primaryStage, String windowname, Node node, int prefWidth, int prefHeight, Consumer<Void> acceptaction, Consumer<Void> cancelaction) {
-        Stage window = new Stage();
-        window.setTitle(windowname);
-        window.initModality(Modality.APPLICATION_MODAL);
-        window.initOwner(primaryStage);
-
-        if (acceptButton != null) {
-            acceptButton.setOnAction(_ -> {
-                acceptaction.accept(null);
-                window.close();
-            });
-        }
-
-        if (cancelButton != null) {
-            cancelButton.setOnAction(_ -> {
-                cancelaction.accept(null);
-                window.close();
-            });
-        }
-
-        window.setScene(new Scene(new StackPane(node), prefWidth, prefHeight));
-        window.sizeToScene();
-        window.show();
-    }
-
-    private void closePrepStmt(PreparedStatement stmt) throws SQLException {
-        if (stmt != null)
-            stmt.close();
     }
 
     private void setConnection() {
@@ -277,19 +212,13 @@ public class FlashcardApplication extends Application {
     }
 
     private void reviewWindow(Stage primaryStage) {
-        Region spacer = new Region();
-        spacer.setPrefHeight(Region.USE_COMPUTED_SIZE);
-        VBox.setVgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
-
         Label Question = new Label("Sample Question");
-        GridPane.setConstraints(Question, 0, 0);
-
         Button showAnswer = createButton("Show Answer", 300, 30);
-        GridPane.setConstraints(showAnswer, 0, 2);
+        Region spacer = createRegion();
+        HBox hbox = new HBox(50, acceptButton, cancelButton);
 
-        VBox vbox = new VBox(15, Question, spacer, showAnswer, acceptButton, cancelButton);
-        vbox.setPadding(new javafx.geometry.Insets(25, 25, 25, 25));
-        vbox.setAlignment(Pos.BOTTOM_CENTER);
+        VBox vbox = createVBox();
+        vbox.getChildren().addAll(Question, spacer, showAnswer, hbox);
 
         createWindow(primaryStage, "New Card", vbox, 250, 300, _ -> {
                     System.out.println("Accept");
@@ -298,6 +227,84 @@ public class FlashcardApplication extends Application {
                     System.out.println("Cancel");
                 }
         );
+    }
+
+    private Button createButton(String displayText, double width, double height) {
+        Button button = new Button(displayText);
+        button.setPrefSize(width, height);
+
+        return button;
+    }
+
+    private VBox createVBox() {
+        VBox vbox = new VBox(15);
+        vbox.setPadding(new Insets(25, 25, 25, 25));
+        vbox.setAlignment(Pos.BOTTOM_CENTER);
+
+        return vbox;
+    }
+
+    private void createWindow(Stage primaryStage, String windowname, Node node, Consumer<Void> acceptaction, Consumer<Void> cancelaction) {
+        Stage window = new Stage();
+        window.setTitle(windowname);
+        window.initModality(Modality.APPLICATION_MODAL);
+        window.initOwner(primaryStage);
+
+        if (acceptButton != null) {
+            acceptButton.setOnAction(_ -> {
+                acceptaction.accept(null);
+                window.close();
+            });
+        }
+
+        if (cancelButton != null) {
+            cancelButton.setOnAction(_ -> {
+                cancelaction.accept(null);
+                window.close();
+            });
+        }
+
+        window.setScene(new Scene(new StackPane(node)));
+        window.sizeToScene();
+        window.show();
+    }
+
+    private void createWindow(Stage primaryStage, String windowname, Node node, int prefWidth, int prefHeight, Consumer<Void> acceptaction, Consumer<Void> cancelaction) {
+        Stage window = new Stage();
+        window.setTitle(windowname);
+        window.initModality(Modality.APPLICATION_MODAL);
+        window.initOwner(primaryStage);
+
+        if (acceptButton != null) {
+            acceptButton.setOnAction(_ -> {
+                acceptaction.accept(null);
+                window.close();
+            });
+        }
+
+        if (cancelButton != null) {
+            cancelButton.setOnAction(_ -> {
+                cancelaction.accept(null);
+                window.close();
+            });
+        }
+
+        window.setScene(new Scene(new StackPane(node), prefWidth, prefHeight));
+        window.sizeToScene();
+        window.show();
+    }
+
+    private Region createRegion() {
+        Region region = new Region();
+        region.setPrefHeight(Region.USE_COMPUTED_SIZE);
+        VBox.setVgrow(region, javafx.scene.layout.Priority.ALWAYS);
+
+        return region;
+    }
+
+    private void closePrepStmt(PreparedStatement stmt) throws SQLException {
+        if (stmt != null)
+            stmt.close();
     }
 
     public static void main(String[] args) {
