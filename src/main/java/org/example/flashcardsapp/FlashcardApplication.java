@@ -179,6 +179,21 @@ public class FlashcardApplication extends Application {
         }
     }
 
+    private void updateCard(Connection jdbcconn, String front)
+            throws SQLException {
+        String updateSQL = "Update Card set IsReviewable = 0 where Front = ?";
+        PreparedStatement jdbcprepstmt = null;
+
+        try {
+            jdbcprepstmt = jdbcconn.prepareStatement(updateSQL);
+            jdbcprepstmt.setString(1, front);
+
+            jdbcprepstmt.executeUpdate();
+        } finally {
+            closePrepStmt(jdbcprepstmt);
+        }
+    }
+
     private void deleteCard(Connection jdbcconn, String front)
             throws SQLException {
         String deleteSQL = "Delete from Card where Front = ?";
@@ -204,9 +219,10 @@ public class FlashcardApplication extends Application {
         }
 
         if (Objects.equals(result, "0") || result == null) {
-            card.setLeft(new Text("No Cards Created"));
+            card.setLeft(new Text("Cards to Review : "));
+            card.setRight(new Text(result));
         } else {
-            card.setLeft(new Text("Number of Cards to Review : "));
+            card.setLeft(new Text("Cards to Review : "));
             card.setRight(new Text(result));
         }
     }
@@ -222,12 +238,11 @@ public class FlashcardApplication extends Application {
             jdbcrs = stmt.executeQuery("select * from Card");
 
             if (jdbcrs.next()) {
-                if (jdbcrs.getString("Front").isEmpty() || jdbcrs.getString("Back").isEmpty()) {
-                    System.out.println("No cards to Display");
-                } else {
-                    Question.setText(jdbcrs.getString("Front"));
-                    Answer.setText(jdbcrs.getString("Back"));
-                }
+                Question.setText(jdbcrs.getString("Front"));
+                Answer.setText(jdbcrs.getString("Back"));
+
+                updateCard(jdbcconn, jdbcrs.getString("Front"));
+                jdbcconn.commit();
             }
         } catch (SQLException e) {
             throw new RuntimeException(e);
@@ -238,6 +253,7 @@ public class FlashcardApplication extends Application {
 
         Region spacer = createRegion();
         acceptButton.setText("Next");
+        cancelButton.setText("Exit");
         HBox hbox = new HBox(50, acceptButton, cancelButton);
 
         VBox vbox = createVBox();
@@ -249,13 +265,21 @@ public class FlashcardApplication extends Application {
                         if (jdbcrs.next()) {
                             Question.setText(jdbcrs.getString("Front"));
                             Answer.setText(jdbcrs.getString("Back"));
+                            updateCard(jdbcconn, jdbcrs.getString("Front"));
+                            jdbcconn.commit();
+                        } else {
+                            Question.setText("No cards to Review !");
                         }
                     } catch (SQLException e) {
                         throw new RuntimeException(e);
                     }
                 },
                 _ -> {
-                    System.out.println("Cancel");
+                    try {
+                        setReviewableCards(jdbcconn);
+                    } catch (SQLException e) {
+                        throw new RuntimeException(e);
+                    }
                 }
         );
     }
