@@ -22,7 +22,7 @@ public class FlashcardApplication extends Application {
 
     @Override
     public void start(Stage primaryStage) throws SQLException {
-        setConnection();
+        jdbcconn = DBConnection.getConnection();
 
         primaryStage.setTitle("Flashcard");
 
