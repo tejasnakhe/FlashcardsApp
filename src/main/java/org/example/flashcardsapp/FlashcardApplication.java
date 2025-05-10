@@ -18,11 +18,13 @@ import java.util.Objects;
 
 public class FlashcardApplication extends Application {
     private static Connection jdbcconn;
+    private FlashcardDAO dao;
     private BorderPane card;
 
     @Override
     public void start(Stage primaryStage) throws SQLException {
         jdbcconn = DBConnection.getConnection();
+        dao = new FlashcardDAO(jdbcconn);
 
         primaryStage.setTitle("Flashcard");
 
@@ -50,38 +52,12 @@ public class FlashcardApplication extends Application {
         grid.getChildren().addAll(cardFront, cardFrontText, cardBack, cardBackText, acceptButton, cancelButton);
 
         Button createNewCard = FlashcardView.createButton("Create New Card", 300, 30);
-
-        Button displayAllCards = FlashcardView.createButton("Display All Cards", 300, 30);
-        displayAllCards.setOnAction(_ -> displayCard(jdbcconn));
-
-        Button updateCard = FlashcardView.createButton("Update Card", 300, 30);
-        updateCard.setOnAction(_ ->
-        {
-            try {
-                updateCard(jdbcconn, cardBackText.getText(), cardFrontText.getText());
-                jdbcconn.commit();
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
-        });
-
-        Button deleteCard = FlashcardView.createButton("Delete Card", 300, 30);
-        deleteCard.setOnAction(_ ->
-        {
-            try {
-                deleteCard(jdbcconn, cardFrontText.getText());
-                jdbcconn.commit();
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
-        });
-
         createNewCard.setOnAction(_ -> {
             Stage window = FlashcardView.createWindow(primaryStage, "New Card", grid, 350, 140);
             acceptButton.setOnAction(_ -> {
                 try {
                     if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
-                        createCard(jdbcconn, cardFrontText.getText(), cardBackText.getText());
+                        dao.createCard(jdbcconn, cardFrontText.getText(), cardBackText.getText());
                         jdbcconn.commit();
                         cardFrontText.clear();
                         cardBackText.clear();
@@ -102,6 +78,31 @@ public class FlashcardApplication extends Application {
             });
         });
 
+//        Button displayAllCards = FlashcardView.createButton("Display All Cards", 300, 30);
+//        displayAllCards.setOnAction(_ -> dao.displayCard(jdbcconn));
+//
+//        Button updateCard = FlashcardView.createButton("Update Card", 300, 30);
+//        updateCard.setOnAction(_ ->
+//        {
+//            try {
+//                dao.updateCard(jdbcconn, cardBackText.getText(), cardFrontText.getText());
+//                jdbcconn.commit();
+//            } catch (SQLException e) {
+//                throw new RuntimeException(e);
+//            }
+//        });
+//
+//        Button deleteCard = FlashcardView.createButton("Delete Card", 300, 30);
+//        deleteCard.setOnAction(_ ->
+//        {
+//            try {
+//                dao.deleteCard(jdbcconn, cardFrontText.getText());
+//                jdbcconn.commit();
+//            } catch (SQLException e) {
+//                throw new RuntimeException(e);
+//            }
+//        });
+
         card = new BorderPane();
         card.setStyle("-fx-background-color: lightgray; -fx-padding: 10px; -fx-border-radius: 5px; -fx-border-color: black;");
         setReviewableCards(jdbcconn);
@@ -114,100 +115,6 @@ public class FlashcardApplication extends Application {
         primaryStage.setScene(new Scene(vbox, 400, 300));
         primaryStage.sizeToScene();
         primaryStage.show();
-    }
-
-    private void setConnection() {
-        try {
-            Class.forName("com.mysql.cj.jdbc.Driver");
-
-            System.out.println("Connecting to database...");
-            jdbcconn = DriverManager.getConnection("jdbc:mysql://localhost:3306/FlashCards", "root", "root");
-            System.out.println("Connection established");
-            jdbcconn.setAutoCommit(false);
-        } catch (SQLException | ClassNotFoundException ex) {
-            System.out.println("Exception caught in Query");
-        }
-    }
-
-    private void createCard(Connection jdbcconn, String front, String back)
-            throws SQLException {
-        String insertSQL = "Insert into Card values (?,?,1)";
-        PreparedStatement jdbcprepstmt = null;
-
-        try {
-            jdbcprepstmt = jdbcconn.prepareStatement(insertSQL);
-
-            jdbcprepstmt.setString(1, front);
-            jdbcprepstmt.setString(2, back);
-
-            jdbcprepstmt.executeUpdate();
-        } finally {
-            closePrepStmt(jdbcprepstmt);
-        }
-    }
-
-    private void displayCard(Connection jdbcconn) {
-        try {
-            Statement stmt = jdbcconn.createStatement();
-            ResultSet jdbcrs = stmt.executeQuery("select * from Card");
-
-            while (jdbcrs.next()) {
-                if (jdbcrs.getString("Front").isEmpty() || jdbcrs.getString("Back").isEmpty()) {
-                    System.out.println("No cards to Display");
-                } else {
-                    System.out.println("Front: " + jdbcrs.getString("Front") + "\n" +
-                            "Back: " + jdbcrs.getString("Back") + "\n");
-                }
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    private void updateCard(Connection jdbcconn, String back, String front)
-            throws SQLException {
-        String updateSQL = "Update Card set Back = ? where Front = ?";
-        PreparedStatement jdbcprepstmt = null;
-
-        try {
-            jdbcprepstmt = jdbcconn.prepareStatement(updateSQL);
-            jdbcprepstmt.setString(1, back);
-            jdbcprepstmt.setString(2, front);
-
-            jdbcprepstmt.executeUpdate();
-        } finally {
-            closePrepStmt(jdbcprepstmt);
-        }
-    }
-
-    private void updateCard(Connection jdbcconn, String front)
-            throws SQLException {
-        String updateSQL = "Update Card set IsReviewable = 0 where Front = ?";
-        PreparedStatement jdbcprepstmt = null;
-
-        try {
-            jdbcprepstmt = jdbcconn.prepareStatement(updateSQL);
-            jdbcprepstmt.setString(1, front);
-
-            jdbcprepstmt.executeUpdate();
-        } finally {
-            closePrepStmt(jdbcprepstmt);
-        }
-    }
-
-    private void deleteCard(Connection jdbcconn, String front)
-            throws SQLException {
-        String deleteSQL = "Delete from Card where Front = ?";
-        PreparedStatement jdbcprepstmt = null;
-
-        try {
-            jdbcprepstmt = jdbcconn.prepareStatement(deleteSQL);
-            jdbcprepstmt.setString(1, front);
-
-            jdbcprepstmt.executeUpdate();
-        } finally {
-            closePrepStmt(jdbcprepstmt);
-        }
     }
 
     private void setReviewableCards(Connection jdbcconn) throws SQLException {
@@ -245,7 +152,7 @@ public class FlashcardApplication extends Application {
                 Question.setText(jdbcrs.getString("Front"));
                 Answer.setText(jdbcrs.getString("Back"));
 
-                updateCard(jdbcconn, jdbcrs.getString("Front"));
+                dao.updateCard(jdbcconn, jdbcrs.getString("Front"));
                 jdbcconn.commit();
             }
         } catch (SQLException e) {
@@ -268,7 +175,7 @@ public class FlashcardApplication extends Application {
                 if (jdbcrs.next()) {
                     Question.setText(jdbcrs.getString("Front"));
                     Answer.setText(jdbcrs.getString("Back"));
-                    updateCard(jdbcconn, jdbcrs.getString("Front"));
+                    dao.updateCard(jdbcconn, jdbcrs.getString("Front"));
                     jdbcconn.commit();
                 } else {
                     Question.setText("No cards to Review !");
@@ -287,11 +194,6 @@ public class FlashcardApplication extends Application {
                     window.close();
                 }
         );
-    }
-
-    private void closePrepStmt(PreparedStatement stmt) throws SQLException {
-        if (stmt != null)
-            stmt.close();
     }
 
     public static void main(String[] args) {
