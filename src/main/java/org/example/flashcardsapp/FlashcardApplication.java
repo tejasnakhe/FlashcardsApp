@@ -19,7 +19,6 @@ import java.util.function.Consumer;
 
 public class FlashcardApplication extends Application {
     private static Connection jdbcconn;
-    private Button acceptButton, cancelButton;
     private BorderPane card;
 
     @Override
@@ -28,10 +27,10 @@ public class FlashcardApplication extends Application {
 
         primaryStage.setTitle("Flashcard");
 
-        acceptButton = createButton("Accept", 75, 25);
+        Button acceptButton = createButton("Accept", 75, 25);
         GridPane.setConstraints(acceptButton, 1, 4);
 
-        cancelButton = createButton("Cancel", 75, 25);
+        Button cancelButton = createButton("Cancel", 75, 25);
         GridPane.setConstraints(cancelButton, 2, 4);
 
         GridPane grid = new GridPane();
@@ -79,27 +78,29 @@ public class FlashcardApplication extends Application {
         });
 
         createNewCard.setOnAction(_ -> {
-            createWindow(primaryStage, "New Card", grid, _ -> {
-                        try {
-                            if(!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
-                                createCard(jdbcconn, cardFrontText.getText(), cardBackText.getText());
-                                jdbcconn.commit();
-                                cardFrontText.clear();
-                                cardBackText.clear();
-                            }
-                            setReviewableCards(jdbcconn);
-                        } catch (SQLException e) {
-                            throw new RuntimeException(e);
-                        }
-                    },
-                    _ -> {
-                        try {
-                            jdbcconn.rollback();
-                        } catch (SQLException e) {
-                            throw new RuntimeException(e);
-                        }
+            Stage window = createWindow(primaryStage, "New Card", grid, 350, 140);
+            acceptButton.setOnAction(_ -> {
+                try {
+                    if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
+                        createCard(jdbcconn, cardFrontText.getText(), cardBackText.getText());
+                        jdbcconn.commit();
+                        cardFrontText.clear();
+                        cardBackText.clear();
                     }
-            );
+                    setReviewableCards(jdbcconn);
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
+                window.close();
+            });
+            cancelButton.setOnAction(_ -> {
+                try {
+                    jdbcconn.rollback();
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
+                window.close();
+            });
         });
 
         card = new BorderPane();
@@ -234,6 +235,9 @@ public class FlashcardApplication extends Application {
         Answer.setVisible(false);
         ResultSet jdbcrs;
 
+        Button nextButton = createButton("Next", 75, 25);
+        Button exitButton = createButton("Exit", 75, 25);
+
         try {
             Statement stmt = jdbcconn.createStatement();
             jdbcrs = stmt.executeQuery("select * from Card");
@@ -253,34 +257,35 @@ public class FlashcardApplication extends Application {
         showAnswer.setOnAction(_ -> Answer.setVisible(true));
 
         Region spacer = createRegion();
-        acceptButton.setText("Next");
-        cancelButton.setText("Exit");
-        HBox hbox = new HBox(50, acceptButton, cancelButton);
+        HBox hbox = new HBox(50, nextButton, exitButton);
 
         VBox vbox = createVBox();
         vbox.getChildren().addAll(Question, Answer, spacer, showAnswer, hbox);
 
-        createWindow(primaryStage, "New Card", vbox, 250, 300, _ -> {
-                    try {
-                        Answer.setVisible(false);
-                        if (jdbcrs.next()) {
-                            Question.setText(jdbcrs.getString("Front"));
-                            Answer.setText(jdbcrs.getString("Back"));
-                            updateCard(jdbcconn, jdbcrs.getString("Front"));
-                            jdbcconn.commit();
-                        } else {
-                            Question.setText("No cards to Review !");
-                        }
-                    } catch (SQLException e) {
-                        throw new RuntimeException(e);
-                    }
-                },
-                _ -> {
+        Stage window = createWindow(primaryStage, "New Card", vbox, 250, 300);
+        nextButton.setOnAction(_ -> {
+            try {
+                Answer.setVisible(false);
+                if (jdbcrs.next()) {
+                    Question.setText(jdbcrs.getString("Front"));
+                    Answer.setText(jdbcrs.getString("Back"));
+                    updateCard(jdbcconn, jdbcrs.getString("Front"));
+                    jdbcconn.commit();
+                } else {
+                    Question.setText("No cards to Review !");
+                }
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        exitButton.setOnAction(_ -> {
                     try {
                         setReviewableCards(jdbcconn);
                     } catch (SQLException e) {
                         throw new RuntimeException(e);
                     }
+                    window.close();
                 }
         );
     }
@@ -300,54 +305,17 @@ public class FlashcardApplication extends Application {
         return vbox;
     }
 
-    private void createWindow(Stage primaryStage, String windowname, Node node, Consumer<Void> acceptaction, Consumer<Void> cancelaction) {
+    private Stage createWindow(Stage primaryStage, String windowname, Node node, int prefWidth, int prefHeight) {
         Stage window = new Stage();
         window.setTitle(windowname);
         window.initModality(Modality.APPLICATION_MODAL);
         window.initOwner(primaryStage);
-
-        if (acceptButton != null) {
-            acceptButton.setOnAction(_ -> {
-                acceptaction.accept(null);
-                window.close();
-            });
-        }
-
-        if (cancelButton != null) {
-            cancelButton.setOnAction(_ -> {
-                cancelaction.accept(null);
-                window.close();
-            });
-        }
-
-        window.setScene(new Scene(new StackPane(node)));
-        window.sizeToScene();
-        window.show();
-    }
-
-    private void createWindow(Stage primaryStage, String windowname, Node node, int prefWidth, int prefHeight, Consumer<Void> acceptaction, Consumer<Void> cancelaction) {
-        Stage window = new Stage();
-        window.setTitle(windowname);
-        window.initModality(Modality.APPLICATION_MODAL);
-        window.initOwner(primaryStage);
-
-        if (acceptButton != null) {
-            acceptButton.setOnAction(_ -> {
-                acceptaction.accept(null);
-//                window.close();
-            });
-        }
-
-        if (cancelButton != null) {
-            cancelButton.setOnAction(_ -> {
-                cancelaction.accept(null);
-                window.close();
-            });
-        }
 
         window.setScene(new Scene(new StackPane(node), prefWidth, prefHeight));
         window.sizeToScene();
         window.show();
+
+        return window;
     }
 
     private Region createRegion() {
