@@ -15,7 +15,6 @@ import javafx.stage.Stage;
 
 import java.sql.*;
 import java.util.Objects;
-import java.util.function.Consumer;
 
 public class FlashcardApplication extends Application {
     private static Connection jdbcconn;
@@ -27,10 +26,10 @@ public class FlashcardApplication extends Application {
 
         primaryStage.setTitle("Flashcard");
 
-        Button acceptButton = createButton("Accept", 75, 25);
+        Button acceptButton = FlashcardView.createButton("Accept", 75, 25);
         GridPane.setConstraints(acceptButton, 1, 4);
 
-        Button cancelButton = createButton("Cancel", 75, 25);
+        Button cancelButton = FlashcardView.createButton("Cancel", 75, 25);
         GridPane.setConstraints(cancelButton, 2, 4);
 
         GridPane grid = new GridPane();
@@ -50,12 +49,12 @@ public class FlashcardApplication extends Application {
 
         grid.getChildren().addAll(cardFront, cardFrontText, cardBack, cardBackText, acceptButton, cancelButton);
 
-        Button createNewCard = createButton("Create New Card", 300, 30);
+        Button createNewCard = FlashcardView.createButton("Create New Card", 300, 30);
 
-        Button displayAllCards = createButton("Display All Cards", 300, 30);
+        Button displayAllCards = FlashcardView.createButton("Display All Cards", 300, 30);
         displayAllCards.setOnAction(_ -> displayCard(jdbcconn));
 
-        Button updateCard = createButton("Update Card", 300, 30);
+        Button updateCard = FlashcardView.createButton("Update Card", 300, 30);
         updateCard.setOnAction(_ ->
         {
             try {
@@ -66,7 +65,7 @@ public class FlashcardApplication extends Application {
             }
         });
 
-        Button deleteCard = createButton("Delete Card", 300, 30);
+        Button deleteCard = FlashcardView.createButton("Delete Card", 300, 30);
         deleteCard.setOnAction(_ ->
         {
             try {
@@ -78,7 +77,7 @@ public class FlashcardApplication extends Application {
         });
 
         createNewCard.setOnAction(_ -> {
-            Stage window = createWindow(primaryStage, "New Card", grid, 350, 140);
+            Stage window = FlashcardView.createWindow(primaryStage, "New Card", grid, 350, 140);
             acceptButton.setOnAction(_ -> {
                 try {
                     if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
@@ -108,8 +107,8 @@ public class FlashcardApplication extends Application {
         setReviewableCards(jdbcconn);
         card.setOnMouseClicked(event -> reviewWindow(primaryStage));
 
-        Region spacer = createRegion();
-        VBox vbox = createVBox();
+        Region spacer = FlashcardView.createRegion();
+        VBox vbox = FlashcardView.createVBox();
         vbox.getChildren().addAll(card, spacer, createNewCard);
 
         primaryStage.setScene(new Scene(vbox, 400, 300));
@@ -235,8 +234,8 @@ public class FlashcardApplication extends Application {
         Answer.setVisible(false);
         ResultSet jdbcrs;
 
-        Button nextButton = createButton("Next", 75, 25);
-        Button exitButton = createButton("Exit", 75, 25);
+        Button nextButton = FlashcardView.createButton("Next", 75, 25);
+        Button exitButton = FlashcardView.createButton("Exit", 75, 25);
 
         try {
             Statement stmt = jdbcconn.createStatement();
@@ -253,16 +252,16 @@ public class FlashcardApplication extends Application {
             throw new RuntimeException(e);
         }
 
-        Button showAnswer = createButton("Show Answer", 300, 30);
+        Button showAnswer = FlashcardView.createButton("Show Answer", 300, 30);
         showAnswer.setOnAction(_ -> Answer.setVisible(true));
 
-        Region spacer = createRegion();
+        Region spacer = FlashcardView.createRegion();
         HBox hbox = new HBox(50, nextButton, exitButton);
 
-        VBox vbox = createVBox();
+        VBox vbox = FlashcardView.createVBox();
         vbox.getChildren().addAll(Question, Answer, spacer, showAnswer, hbox);
 
-        Stage window = createWindow(primaryStage, "New Card", vbox, 250, 300);
+        Stage window = FlashcardView.createWindow(primaryStage, "New Card", vbox, 250, 300);
         nextButton.setOnAction(_ -> {
             try {
                 Answer.setVisible(false);
@@ -288,42 +287,6 @@ public class FlashcardApplication extends Application {
                     window.close();
                 }
         );
-    }
-
-    private Button createButton(String displayText, double width, double height) {
-        Button button = new Button(displayText);
-        button.setPrefSize(width, height);
-
-        return button;
-    }
-
-    private VBox createVBox() {
-        VBox vbox = new VBox(15);
-        vbox.setPadding(new Insets(25, 25, 25, 25));
-        vbox.setAlignment(Pos.BOTTOM_CENTER);
-
-        return vbox;
-    }
-
-    private Stage createWindow(Stage primaryStage, String windowname, Node node, int prefWidth, int prefHeight) {
-        Stage window = new Stage();
-        window.setTitle(windowname);
-        window.initModality(Modality.APPLICATION_MODAL);
-        window.initOwner(primaryStage);
-
-        window.setScene(new Scene(new StackPane(node), prefWidth, prefHeight));
-        window.sizeToScene();
-        window.show();
-
-        return window;
-    }
-
-    private Region createRegion() {
-        Region region = new Region();
-        region.setPrefHeight(Region.USE_COMPUTED_SIZE);
-        VBox.setVgrow(region, javafx.scene.layout.Priority.ALWAYS);
-
-        return region;
     }
 
     private void closePrepStmt(PreparedStatement stmt) throws SQLException {
