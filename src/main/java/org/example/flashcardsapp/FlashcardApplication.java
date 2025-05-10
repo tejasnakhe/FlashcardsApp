@@ -81,11 +81,12 @@ public class FlashcardApplication extends Application {
         createNewCard.setOnAction(_ -> {
             createWindow(primaryStage, "New Card", grid, _ -> {
                         try {
-                            createCard(jdbcconn, cardFrontText.getText(), cardBackText.getText());
-                            jdbcconn.commit();
-                            cardFrontText.clear();
-                            cardBackText.clear();
-
+                            if(!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
+                                createCard(jdbcconn, cardFrontText.getText(), cardBackText.getText());
+                                jdbcconn.commit();
+                                cardFrontText.clear();
+                                cardBackText.clear();
+                            }
                             setReviewableCards(jdbcconn);
                         } catch (SQLException e) {
                             throw new RuntimeException(e);
