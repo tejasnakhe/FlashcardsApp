@@ -19,181 +19,20 @@ import java.util.Objects;
 public class FlashcardApplication extends Application {
     private static Connection jdbcconn;
     private FlashcardDAO dao;
-    private BorderPane card;
+    private FlashcardViewModel viewModel;
+    private FlashcardView view;
 
     @Override
     public void start(Stage primaryStage) throws SQLException {
         jdbcconn = DBConnection.getConnection();
         dao = new FlashcardDAO(jdbcconn);
+        viewModel = new FlashcardViewModel(dao);
+        view = new FlashcardView(viewModel);
 
         primaryStage.setTitle("Flashcard");
-
-        Button acceptButton = FlashcardView.createButton("Accept", 75, 25);
-        GridPane.setConstraints(acceptButton, 1, 4);
-
-        Button cancelButton = FlashcardView.createButton("Cancel", 75, 25);
-        GridPane.setConstraints(cancelButton, 2, 4);
-
-        GridPane grid = new GridPane();
-        grid.setPadding(new Insets(10, 10, 10, 10));
-        grid.setHgap(8);
-        grid.setVgap(10);
-
-        Label cardFront = new Label("Card Front");
-        GridPane.setConstraints(cardFront, 0, 1);
-        TextField cardFrontText = new TextField();
-        GridPane.setConstraints(cardFrontText, 1, 1);
-
-        Label cardBack = new Label("Card Back");
-        GridPane.setConstraints(cardBack, 0, 3);
-        TextField cardBackText = new TextField();
-        GridPane.setConstraints(cardBackText, 1, 3);
-
-        grid.getChildren().addAll(cardFront, cardFrontText, cardBack, cardBackText, acceptButton, cancelButton);
-
-        Button createNewCard = FlashcardView.createButton("Create New Card", 300, 30);
-        createNewCard.setOnAction(_ -> {
-            Stage window = FlashcardView.createWindow(primaryStage, "New Card", grid, 350, 140);
-            acceptButton.setOnAction(_ -> {
-                try {
-                    if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
-                        dao.createCard(jdbcconn, cardFrontText.getText(), cardBackText.getText());
-                        jdbcconn.commit();
-                        cardFrontText.clear();
-                        cardBackText.clear();
-                    }
-                    setReviewableCards(jdbcconn);
-                } catch (SQLException e) {
-                    throw new RuntimeException(e);
-                }
-                window.close();
-            });
-            cancelButton.setOnAction(_ -> {
-                try {
-                    jdbcconn.rollback();
-                } catch (SQLException e) {
-                    throw new RuntimeException(e);
-                }
-                window.close();
-            });
-        });
-
-//        Button displayAllCards = FlashcardView.createButton("Display All Cards", 300, 30);
-//        displayAllCards.setOnAction(_ -> dao.displayCard(jdbcconn));
-//
-//        Button updateCard = FlashcardView.createButton("Update Card", 300, 30);
-//        updateCard.setOnAction(_ ->
-//        {
-//            try {
-//                dao.updateCard(jdbcconn, cardBackText.getText(), cardFrontText.getText());
-//                jdbcconn.commit();
-//            } catch (SQLException e) {
-//                throw new RuntimeException(e);
-//            }
-//        });
-//
-//        Button deleteCard = FlashcardView.createButton("Delete Card", 300, 30);
-//        deleteCard.setOnAction(_ ->
-//        {
-//            try {
-//                dao.deleteCard(jdbcconn, cardFrontText.getText());
-//                jdbcconn.commit();
-//            } catch (SQLException e) {
-//                throw new RuntimeException(e);
-//            }
-//        });
-
-        card = new BorderPane();
-        card.setStyle("-fx-background-color: lightgray; -fx-padding: 10px; -fx-border-radius: 5px; -fx-border-color: black;");
-        setReviewableCards(jdbcconn);
-        card.setOnMouseClicked(event -> reviewWindow(primaryStage));
-
-        Region spacer = FlashcardView.createRegion();
-        VBox vbox = FlashcardView.createVBox();
-        vbox.getChildren().addAll(card, spacer, createNewCard);
-
-        primaryStage.setScene(new Scene(vbox, 400, 300));
+        primaryStage.setScene(new Scene(view.initializeMainWindow(primaryStage), 400, 300));
         primaryStage.sizeToScene();
         primaryStage.show();
-    }
-
-    private void setReviewableCards(Connection jdbcconn) throws SQLException {
-        Statement stmt = jdbcconn.createStatement();
-        ResultSet jdbcrs = stmt.executeQuery("Select SUM(IsReviewable) as TotalReviewable from Card");
-        String result = "0";
-
-        if (jdbcrs.next()) {
-            result = jdbcrs.getString("TotalReviewable");
-        }
-
-        if (Objects.equals(result, "0") || result == null) {
-            card.setLeft(new Text("Cards to Review : "));
-            card.setRight(new Text(result));
-        } else {
-            card.setLeft(new Text("Cards to Review : "));
-            card.setRight(new Text(result));
-        }
-    }
-
-    private void reviewWindow(Stage primaryStage) {
-        Label Question = new Label("Sample Question");
-        Label Answer = new Label("Sample Answer");
-        Answer.setVisible(false);
-        ResultSet jdbcrs;
-
-        Button nextButton = FlashcardView.createButton("Next", 75, 25);
-        Button exitButton = FlashcardView.createButton("Exit", 75, 25);
-
-        try {
-            Statement stmt = jdbcconn.createStatement();
-            jdbcrs = stmt.executeQuery("select * from Card");
-
-            if (jdbcrs.next()) {
-                Question.setText(jdbcrs.getString("Front"));
-                Answer.setText(jdbcrs.getString("Back"));
-
-                dao.updateCard(jdbcconn, jdbcrs.getString("Front"));
-                jdbcconn.commit();
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
-        }
-
-        Button showAnswer = FlashcardView.createButton("Show Answer", 300, 30);
-        showAnswer.setOnAction(_ -> Answer.setVisible(true));
-
-        Region spacer = FlashcardView.createRegion();
-        HBox hbox = new HBox(50, nextButton, exitButton);
-
-        VBox vbox = FlashcardView.createVBox();
-        vbox.getChildren().addAll(Question, Answer, spacer, showAnswer, hbox);
-
-        Stage window = FlashcardView.createWindow(primaryStage, "New Card", vbox, 250, 300);
-        nextButton.setOnAction(_ -> {
-            try {
-                Answer.setVisible(false);
-                if (jdbcrs.next()) {
-                    Question.setText(jdbcrs.getString("Front"));
-                    Answer.setText(jdbcrs.getString("Back"));
-                    dao.updateCard(jdbcconn, jdbcrs.getString("Front"));
-                    jdbcconn.commit();
-                } else {
-                    Question.setText("No cards to Review !");
-                }
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
-        });
-
-        exitButton.setOnAction(_ -> {
-                    try {
-                        setReviewableCards(jdbcconn);
-                    } catch (SQLException e) {
-                        throw new RuntimeException(e);
-                    }
-                    window.close();
-                }
-        );
     }
 
     public static void main(String[] args) {

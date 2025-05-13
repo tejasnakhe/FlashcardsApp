@@ -1,18 +1,19 @@
 package org.example.flashcardsapp;
 
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
+import java.sql.SQLException;
 
 public class FlashcardViewModel {
-    private FlashcardDAO flashcardDAO;
-    private ObservableList<Flashcard> flashcards;
+    private FlashcardDAO dao;
 
     public FlashcardViewModel(FlashcardDAO dao) {
-        this.flashcardDAO = dao;
-        this.flashcards = FXCollections.observableArrayList(dao.getAllFlashcards());
+        this.dao = dao;
     }
 
-    public ObservableList<Flashcard> getFlashcards() {
-        return flashcards;
+    protected void createNewCard(String front, String back) throws SQLException {
+        dao.createCard(front, back);
+    }
+
+    protected String updateReviewableCards() throws SQLException {
+        return dao.setReviewableCards();
     }
 }

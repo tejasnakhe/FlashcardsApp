@@ -1,8 +1,9 @@
 package org.example.flashcardsapp;
 
+import javafx.scene.text.Text;
+
 import java.sql.*;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Objects;
 
 public class FlashcardDAO {
     private Connection jdbcconn;
@@ -11,26 +12,12 @@ public class FlashcardDAO {
         this.jdbcconn = DBConnection.getConnection();
     }
 
-    public List<Flashcard> getAllFlashcards() {
-        List<Flashcard> flashcards = new ArrayList<>();
-        String query = "SELECT * FROM flashcards";
-        try (Statement stmt = jdbcconn.createStatement();
-             ResultSet rs = stmt.executeQuery(query)) {
-            while (rs.next()) {
-                flashcards.add(new Flashcard(rs.getString("question"), rs.getString("answer")));
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return flashcards;
-    }
-
     private void closePrepStmt(PreparedStatement stmt) throws SQLException {
         if (stmt != null)
             stmt.close();
     }
 
-    protected void createCard(Connection jdbcconn, String front, String back)
+    protected void createCard(String front, String back)
             throws SQLException {
         String insertSQL = "Insert into Card values (?,?,1)";
         PreparedStatement jdbcprepstmt = null;
@@ -42,9 +29,21 @@ public class FlashcardDAO {
             jdbcprepstmt.setString(2, back);
 
             jdbcprepstmt.executeUpdate();
+            jdbcconn.commit();
         } finally {
             closePrepStmt(jdbcprepstmt);
         }
+    }
+
+    protected String setReviewableCards() throws SQLException {
+        Statement stmt = jdbcconn.createStatement();
+        ResultSet jdbcrs = stmt.executeQuery("Select SUM(IsReviewable) as TotalReviewable from Card");
+        String result = "0";
+
+        if (jdbcrs.next()) {
+            result = jdbcrs.getString("TotalReviewable");
+        }
+        return result;
     }
 
     protected void displayCard(Connection jdbcconn) {
