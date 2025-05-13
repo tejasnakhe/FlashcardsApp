@@ -35,6 +35,24 @@ public class FlashcardDAO {
         }
     }
 
+    protected ResultSet updateCardInfo(){
+        ResultSet jdbcrs;
+
+        try {
+            Statement stmt = jdbcconn.createStatement();
+            jdbcrs = stmt.executeQuery("select * from Card");
+
+            if (jdbcrs.next()) {
+                updateCard(jdbcconn, jdbcrs.getString("Front"));
+                jdbcconn.commit();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+
+        return jdbcrs;
+    }
+
     protected String setReviewableCards() throws SQLException {
         Statement stmt = jdbcconn.createStatement();
         ResultSet jdbcrs = stmt.executeQuery("Select SUM(IsReviewable) as TotalReviewable from Card");

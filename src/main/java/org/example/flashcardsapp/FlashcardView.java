@@ -85,64 +85,43 @@ public class FlashcardView {
     }
 
     private void reviewWindow(Stage primaryStage) {
+        ResultSet jdbcrs = viewModel.getCardInfo();
+
         Label Question = new Label("Sample Question");
         Label Answer = new Label("Sample Answer");
         Answer.setVisible(false);
-        ResultSet jdbcrs;
 
         Button nextButton = createButton("Next", 75, 25);
         Button exitButton = createButton("Exit", 75, 25);
+        Button showAnswer = createButton("Show Answer", 300, 30);
+        showAnswer.setOnAction(_ -> Answer.setVisible(true));
 
-//        try {
-//            Statement stmt = jdbcconn.createStatement();
-//            jdbcrs = stmt.executeQuery("select * from Card");
-//
-//            if (jdbcrs.next()) {
-//                Question.setText(jdbcrs.getString("Front"));
-//                Answer.setText(jdbcrs.getString("Back"));
-//
-//                dao.updateCard(jdbcconn, jdbcrs.getString("Front"));
-//                jdbcconn.commit();
-//            }
-//        } catch (SQLException e) {
-//            throw new RuntimeException(e);
-//        }
-//
-//        Button showAnswer = createButton("Show Answer", 300, 30);
-//        showAnswer.setOnAction(_ -> Answer.setVisible(true));
-//
-//        Region spacer = createRegion();
-//        HBox hbox = new HBox(50, nextButton, exitButton);
-//
-//        VBox vbox = createVBox();
-//        vbox.getChildren().addAll(Question, Answer, spacer, showAnswer, hbox);
-//
-//        Stage window = createWindow(primaryStage, "New Card", vbox, 250, 300);
-//        nextButton.setOnAction(_ -> {
-//            try {
-//                Answer.setVisible(false);
-//                if (jdbcrs.next()) {
-//                    Question.setText(jdbcrs.getString("Front"));
-//                    Answer.setText(jdbcrs.getString("Back"));
-//                    dao.updateCard(jdbcconn, jdbcrs.getString("Front"));
-//                    jdbcconn.commit();
-//                } else {
-//                    Question.setText("No cards to Review !");
-//                }
-//            } catch (SQLException e) {
-//                throw new RuntimeException(e);
-//            }
-//        });
-//
-//        exitButton.setOnAction(_ -> {
-//                    try {
-//                        setReviewableCards(jdbcconn);
-//                    } catch (SQLException e) {
-//                        throw new RuntimeException(e);
-//                    }
-//                    window.close();
-//                }
-//        );
+        Region spacer = createRegion();
+        HBox hbox = new HBox(50, nextButton, exitButton);
+
+        VBox vbox = createVBox();
+        vbox.getChildren().addAll(Question, Answer, spacer, showAnswer, hbox);
+
+        Stage window = createWindow(primaryStage, "New Card", vbox, 250, 300);
+        nextButton.setOnAction(_ -> {
+            try {
+                Answer.setVisible(false);
+                if (jdbcrs.next()) {
+                    Question.setText(jdbcrs.getString("Front"));
+                    Answer.setText(jdbcrs.getString("Back"));
+                } else {
+                    Question.setText("No cards to Review !");
+                }
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        exitButton.setOnAction(_ -> {
+                    updateReviewableCards();
+                    window.close();
+                }
+        );
     }
 
     protected void updateReviewableCards() {
