@@ -1,7 +1,7 @@
 package org.example.flashcardsapp;
 
-import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 
 public class FlashcardViewModel {
     private FlashcardDAO dao;
@@ -18,7 +18,7 @@ public class FlashcardViewModel {
         return dao.setReviewableCards();
     }
 
-    protected ResultSet getCardInfo() {
+    protected List<Flashcard> getCardInfo() {
         return dao.updateCardInfo();
     }
 }

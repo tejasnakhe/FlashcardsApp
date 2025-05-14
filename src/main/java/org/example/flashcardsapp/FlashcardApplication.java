@@ -18,16 +18,13 @@ import java.util.Objects;
 
 public class FlashcardApplication extends Application {
     private static Connection jdbcconn;
-    private FlashcardDAO dao;
-    private FlashcardViewModel viewModel;
-    private FlashcardView view;
 
     @Override
     public void start(Stage primaryStage) throws SQLException {
         jdbcconn = DBConnection.getConnection();
-        dao = new FlashcardDAO(jdbcconn);
-        viewModel = new FlashcardViewModel(dao);
-        view = new FlashcardView(viewModel);
+        FlashcardDAO dao = new FlashcardDAO(jdbcconn);
+        FlashcardViewModel viewModel = new FlashcardViewModel(dao);
+        FlashcardView view = new FlashcardView(viewModel);
 
         primaryStage.setTitle("Flashcard");
         primaryStage.setScene(new Scene(view.initializeMainWindow(primaryStage), 400, 300));

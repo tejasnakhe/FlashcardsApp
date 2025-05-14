@@ -12,14 +12,14 @@ import javafx.scene.text.Text;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
-import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
+import java.util.List;
 import java.util.Objects;
 
 public class FlashcardView {
     private BorderPane card;
     private FlashcardViewModel viewModel;
+    private int currentCard = 0;
 
     public FlashcardView(FlashcardViewModel viewModel) {
         this.viewModel = viewModel;
@@ -85,11 +85,13 @@ public class FlashcardView {
     }
 
     private void reviewWindow(Stage primaryStage) {
-        ResultSet jdbcrs = viewModel.getCardInfo();
+        List<Flashcard> reviewableCards = viewModel.getCardInfo();
 
-        Label Question = new Label("Sample Question");
-        Label Answer = new Label("Sample Answer");
+        Label Question = new Label("");
+        Label Answer = new Label("");
         Answer.setVisible(false);
+        currentCard++;
+        updateReviewLabel(reviewableCards, Question, Answer);
 
         Button nextButton = createButton("Next", 75, 25);
         Button exitButton = createButton("Exit", 75, 25);
@@ -104,17 +106,7 @@ public class FlashcardView {
 
         Stage window = createWindow(primaryStage, "New Card", vbox, 250, 300);
         nextButton.setOnAction(_ -> {
-            try {
-                Answer.setVisible(false);
-                if (jdbcrs.next()) {
-                    Question.setText(jdbcrs.getString("Front"));
-                    Answer.setText(jdbcrs.getString("Back"));
-                } else {
-                    Question.setText("No cards to Review !");
-                }
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
+            updateReviewLabel(reviewableCards, Question, Answer);
         });
 
         exitButton.setOnAction(_ -> {
@@ -122,6 +114,18 @@ public class FlashcardView {
                     window.close();
                 }
         );
+    }
+
+    protected void updateReviewLabel(List<Flashcard> reviewableCards, Label front, Label back) {
+        back.setVisible(false);
+        if (!reviewableCards.isEmpty() && currentCard < reviewableCards.size() &&
+                !reviewableCards.get(currentCard).getFront().isBlank() && !reviewableCards.get(currentCard).getBack().isBlank()) {
+            front.setText(reviewableCards.get(currentCard).getFront());
+            back.setText(reviewableCards.get(currentCard).getBack());
+            currentCard++;
+        } else {
+            front.setText("No cards to Review !");
+        }
     }
 
     protected void updateReviewableCards() {

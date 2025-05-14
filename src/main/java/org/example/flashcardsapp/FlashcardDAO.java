@@ -1,9 +1,7 @@
 package org.example.flashcardsapp;
 
-import javafx.scene.text.Text;
-
 import java.sql.*;
-import java.util.Objects;
+import java.util.List;
 
 public class FlashcardDAO {
     private Connection jdbcconn;
@@ -35,14 +33,16 @@ public class FlashcardDAO {
         }
     }
 
-    protected ResultSet updateCardInfo(){
+    protected List<Flashcard> updateCardInfo() {
         ResultSet jdbcrs;
+        List<Flashcard> card = new java.util.ArrayList<>(List.of());
 
         try {
             Statement stmt = jdbcconn.createStatement();
-            jdbcrs = stmt.executeQuery("select * from Card");
+            jdbcrs = stmt.executeQuery("select * from Card where IsReviewable != 0");
 
-            if (jdbcrs.next()) {
+            while (jdbcrs.next()) {
+                card.add(new Flashcard(jdbcrs.getString("Front"), jdbcrs.getString("Back")));
                 updateCard(jdbcconn, jdbcrs.getString("Front"));
                 jdbcconn.commit();
             }
@@ -50,7 +50,7 @@ public class FlashcardDAO {
             throw new RuntimeException(e);
         }
 
-        return jdbcrs;
+        return card;
     }
 
     protected String setReviewableCards() throws SQLException {
