@@ -21,4 +21,12 @@ public class FlashcardViewModel {
     protected List<Flashcard> getCardInfo() {
         return dao.updateCardInfo();
     }
+
+    protected void commitAction() throws SQLException {
+        dao.commitAction();
+    }
+
+    protected void rollbackAction() throws SQLException {
+        dao.rollbackAction();
+    }
 }

@@ -55,6 +55,7 @@ public class FlashcardView {
                         viewModel.createNewCard(cardFrontText.getText(), cardBackText.getText());
                         cardFrontText.clear();
                         cardBackText.clear();
+                        viewModel.commitAction();
                     }
                     updateReviewableCards();
                 } catch (SQLException e) {
@@ -63,11 +64,11 @@ public class FlashcardView {
                 window.close();
             });
             cancelButton.setOnAction(_ -> {
-//                try {
-//                    jdbcconn.rollback();
-//                } catch (SQLException e) {
-//                    throw new RuntimeException(e);
-//                }
+                try {
+                    viewModel.rollbackAction();
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
                 window.close();
             });
         });

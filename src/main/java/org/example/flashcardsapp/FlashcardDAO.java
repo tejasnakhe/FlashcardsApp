@@ -1,6 +1,7 @@
 package org.example.flashcardsapp;
 
 import java.sql.*;
+import java.util.Date;
 import java.util.List;
 
 public class FlashcardDAO {
@@ -17,17 +18,19 @@ public class FlashcardDAO {
 
     protected void createCard(String front, String back)
             throws SQLException {
-        String insertSQL = "Insert into Card values (?,?,1)";
+        String insertSQL = "Insert into Card values (?,?,1,?,?)";
         PreparedStatement jdbcprepstmt = null;
+        Timestamp timestamp = new Timestamp(new Date().getTime());
 
         try {
             jdbcprepstmt = jdbcconn.prepareStatement(insertSQL);
 
             jdbcprepstmt.setString(1, front);
             jdbcprepstmt.setString(2, back);
+            jdbcprepstmt.setTimestamp(3, timestamp);
+            jdbcprepstmt.setTimestamp(4, timestamp);
 
             jdbcprepstmt.executeUpdate();
-            jdbcconn.commit();
         } finally {
             closePrepStmt(jdbcprepstmt);
         }
@@ -44,13 +47,21 @@ public class FlashcardDAO {
             while (jdbcrs.next()) {
                 card.add(new Flashcard(jdbcrs.getString("Front"), jdbcrs.getString("Back")));
                 updateCard(jdbcconn, jdbcrs.getString("Front"));
-                jdbcconn.commit();
+                commitAction();
             }
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
 
         return card;
+    }
+
+    protected void commitAction() throws SQLException {
+        jdbcconn.commit();
+    }
+
+    protected void rollbackAction() throws SQLException {
+        jdbcconn.rollback();
     }
 
     protected String setReviewableCards() throws SQLException {
