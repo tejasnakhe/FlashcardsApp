@@ -94,20 +94,42 @@ public class FlashcardView {
         currentCard++;
         updateReviewLabel(reviewableCards, Question, Answer);
 
-        Button nextButton = createButton("Next", 75, 25);
+        Button repeatButton = createButton("Repeat", 75, 25);
+        repeatButton.setVisible(false);
+
+        Button hardButton = createButton("Hard", 75, 25);
+        hardButton.setVisible(false);
+        Button okayButton = createButton("Okay", 75, 25);
+        okayButton.setVisible(false);
+        Button easyButton = createButton("Easy", 75, 25);
+        easyButton.setVisible(false);
+
         Button exitButton = createButton("Exit", 75, 25);
         Button showAnswer = createButton("Show Answer", 300, 30);
-        showAnswer.setOnAction(_ -> Answer.setVisible(true));
+        showAnswer.setOnAction(_ ->
+        {
+            Answer.setVisible(true);
+            showAnswer.setDisable(true);
+            repeatButton.setVisible(true);
+            hardButton.setVisible(true);
+            okayButton.setVisible(true);
+            easyButton.setVisible(true);
+        });
 
         Region spacer = createRegion();
-        HBox hbox = new HBox(50, nextButton, exitButton);
+        HBox hbox = new HBox(10, repeatButton, hardButton, okayButton, easyButton);
 
         VBox vbox = createVBox();
-        vbox.getChildren().addAll(Question, Answer, spacer, showAnswer, hbox);
+        vbox.getChildren().addAll(Question, Answer, spacer, showAnswer, hbox, exitButton);
 
-        Stage window = createWindow(primaryStage, "New Card", vbox, 250, 300);
-        nextButton.setOnAction(_ -> {
+        Stage window = createWindow(primaryStage, "New Card", vbox, 350, 300);
+        repeatButton.setOnAction(_ -> {
             updateReviewLabel(reviewableCards, Question, Answer);
+            showAnswer.setDisable(false);
+            repeatButton.setVisible(false);
+            hardButton.setVisible(false);
+            okayButton.setVisible(false);
+            easyButton.setVisible(false);
         });
 
         exitButton.setOnAction(_ -> {
