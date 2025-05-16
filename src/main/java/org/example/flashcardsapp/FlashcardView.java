@@ -26,6 +26,23 @@ public class FlashcardView {
     }
 
     public VBox initializeMainWindow(Stage primaryStage) {
+        Button createNewCard = createButton("Create New Card", 300, 30);
+        createNewCardWindow(primaryStage, createNewCard);
+
+        card = new BorderPane();
+        card.setStyle("-fx-background-color: lightgray; -fx-padding: 10px; -fx-border-radius: 5px; -fx-border-color: black;");
+        if(!updateReviewableCards().isBlank() && !Objects.equals(updateReviewableCards(), "0")) {
+            card.setOnMouseClicked(event -> reviewWindow(primaryStage));
+        }
+
+        Region spacer = createRegion();
+        VBox vbox = createVBox();
+        vbox.getChildren().addAll(card, spacer, createNewCard);
+
+        return vbox;
+    }
+
+    private void createNewCardWindow(Stage primaryStage, Button createNewButton) {
         Button acceptButton = createButton("Accept", 75, 25);
         Button cancelButton = createButton("Cancel", 75, 25);
 
@@ -46,8 +63,7 @@ public class FlashcardView {
         grid.add(acceptButton, 1, 4);
         grid.add(cancelButton, 2, 4);
 
-        Button createNewCard = createButton("Create New Card", 300, 30);
-        createNewCard.setOnAction(_ -> {
+        createNewButton.setOnAction(_ -> {
             Stage window = createWindow(primaryStage, "New Card", grid, 350, 140);
             acceptButton.setOnAction(_ -> {
                 try {
@@ -72,17 +88,6 @@ public class FlashcardView {
                 window.close();
             });
         });
-
-        card = new BorderPane();
-        card.setStyle("-fx-background-color: lightgray; -fx-padding: 10px; -fx-border-radius: 5px; -fx-border-color: black;");
-        updateReviewableCards();
-        card.setOnMouseClicked(event -> reviewWindow(primaryStage));
-
-        Region spacer = createRegion();
-        VBox vbox = createVBox();
-        vbox.getChildren().addAll(card, spacer, createNewCard);
-
-        return vbox;
     }
 
     private void reviewWindow(Stage primaryStage) {
@@ -151,7 +156,7 @@ public class FlashcardView {
         }
     }
 
-    protected void updateReviewableCards() {
+    protected String updateReviewableCards() {
         try {
             String result = viewModel.updateReviewableCards();
 
@@ -162,6 +167,7 @@ public class FlashcardView {
                 card.setLeft(new Text("Cards to Review : "));
                 card.setRight(new Text(result));
             }
+            return result;
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
