@@ -96,7 +96,6 @@ public class FlashcardView {
         Label Question = new Label("");
         Label Answer = new Label("");
         Answer.setVisible(false);
-        currentCard++;
         updateReviewLabel(reviewableCards, Question, Answer);
 
         Button repeatButton = createButton("Repeat", 75, 25);
@@ -129,8 +128,8 @@ public class FlashcardView {
 
         Stage window = createWindow(primaryStage, "New Card", vbox, 350, 300);
         repeatButton.setOnAction(_ -> {
+            showAnswer.setDisable(currentCard >= reviewableCards.size());
             updateReviewLabel(reviewableCards, Question, Answer);
-            showAnswer.setDisable(false);
             repeatButton.setVisible(false);
             hardButton.setVisible(false);
             okayButton.setVisible(false);
