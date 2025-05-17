@@ -4,7 +4,7 @@ import java.sql.SQLException;
 import java.util.List;
 
 public class FlashcardViewModel {
-    private FlashcardDAO dao;
+    private final FlashcardDAO dao;
 
     public FlashcardViewModel(FlashcardDAO dao) {
         this.dao = dao;

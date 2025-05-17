@@ -5,7 +5,7 @@ import java.util.Date;
 import java.util.List;
 
 public class FlashcardDAO {
-    private Connection jdbcconn;
+    private final Connection jdbcconn;
 
     public FlashcardDAO(Connection conn) {
         this.jdbcconn = DBConnection.getConnection();

@@ -13,12 +13,13 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 public class FlashcardView {
     private BorderPane card;
-    private FlashcardViewModel viewModel;
+    private final FlashcardViewModel viewModel;
     private int currentCard = 0;
 
     public FlashcardView(FlashcardViewModel viewModel) {
@@ -92,6 +93,7 @@ public class FlashcardView {
 
     private void reviewWindow(Stage primaryStage) {
         List<Flashcard> reviewableCards = viewModel.getCardInfo();
+        List<Button> buttonList = new ArrayList<>();
 
         Label Question = new Label("");
         Label Answer = new Label("");
@@ -99,14 +101,15 @@ public class FlashcardView {
         updateReviewLabel(reviewableCards, Question, Answer);
 
         Button repeatButton = createButton("Repeat", 75, 25);
-        repeatButton.setVisible(false);
-
         Button hardButton = createButton("Hard", 75, 25);
-        hardButton.setVisible(false);
         Button okayButton = createButton("Okay", 75, 25);
-        okayButton.setVisible(false);
         Button easyButton = createButton("Easy", 75, 25);
-        easyButton.setVisible(false);
+        buttonList.add(repeatButton);
+        buttonList.add(hardButton);
+        buttonList.add(okayButton);
+        buttonList.add(easyButton);
+
+        hideButtons(buttonList);
 
         Button exitButton = createButton("Exit", 75, 25);
         Button showAnswer = createButton("Show Answer", 300, 30);
@@ -114,10 +117,7 @@ public class FlashcardView {
         {
             Answer.setVisible(true);
             showAnswer.setDisable(true);
-            repeatButton.setVisible(true);
-            hardButton.setVisible(true);
-            okayButton.setVisible(true);
-            easyButton.setVisible(true);
+            unhideButtons(buttonList);
         });
 
         Region spacer = createRegion();
@@ -129,10 +129,8 @@ public class FlashcardView {
         Stage window = createWindow(primaryStage, "New Card", vbox, 350, 300);
         repeatButton.setOnAction(_ -> {
             showAnswer.setDisable(currentCard >= reviewableCards.size());
-            repeatButton.setVisible(false);
-            hardButton.setVisible(false);
-            okayButton.setVisible(false);
-            easyButton.setVisible(false);
+            Answer.setVisible(false);
+            hideButtons(buttonList);
         });
         hardButton.setOnAction(_ -> {
             showAnswer.setDisable(currentCard >= reviewableCards.size());
@@ -140,10 +138,7 @@ public class FlashcardView {
                 if (currentCard < reviewableCards.size()) {
                     viewModel.setReviewableCards(reviewableCards.get(currentCard).getFront());
                 }
-                repeatButton.setVisible(false);
-                hardButton.setVisible(false);
-                okayButton.setVisible(false);
-                easyButton.setVisible(false);
+                hideButtons(buttonList);
                 currentCard++;
                 updateReviewLabel(reviewableCards, Question, Answer);
                 viewModel.commitAction();
@@ -184,6 +179,18 @@ public class FlashcardView {
             return result;
         } catch (SQLException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    protected void hideButtons(List<Button> buttons) {
+        for(Button button : buttons) {
+            button.setVisible(false);
+        }
+    }
+
+    protected void unhideButtons(List<Button> buttons) {
+        for(Button button : buttons) {
+            button.setVisible(true);
         }
     }
 
