@@ -46,7 +46,6 @@ public class FlashcardDAO {
 
             while (jdbcrs.next()) {
                 card.add(new Flashcard(jdbcrs.getString("Front"), jdbcrs.getString("Back")));
-                updateCard(jdbcconn, jdbcrs.getString("Front"));
                 commitAction();
             }
         } catch (SQLException e) {
@@ -64,7 +63,7 @@ public class FlashcardDAO {
         jdbcconn.rollback();
     }
 
-    protected String setReviewableCards() throws SQLException {
+    protected String getReviewableCards() throws SQLException {
         Statement stmt = jdbcconn.createStatement();
         ResultSet jdbcrs = stmt.executeQuery("Select SUM(IsReviewable) as TotalReviewable from Card");
         String result = "0";
@@ -73,6 +72,21 @@ public class FlashcardDAO {
             result = jdbcrs.getString("TotalReviewable");
         }
         return result;
+    }
+
+    protected void setReviewableCards(String front)
+            throws SQLException {
+        String updateSQL = "Update Card set IsReviewable = 0 where Front = ?";
+        PreparedStatement jdbcprepstmt = null;
+
+        try {
+            jdbcprepstmt = jdbcconn.prepareStatement(updateSQL);
+            jdbcprepstmt.setString(1, front);
+
+            jdbcprepstmt.executeUpdate();
+        } finally {
+            closePrepStmt(jdbcprepstmt);
+        }
     }
 
     protected void displayCard(Connection jdbcconn) {
@@ -102,21 +116,6 @@ public class FlashcardDAO {
             jdbcprepstmt = jdbcconn.prepareStatement(updateSQL);
             jdbcprepstmt.setString(1, back);
             jdbcprepstmt.setString(2, front);
-
-            jdbcprepstmt.executeUpdate();
-        } finally {
-            closePrepStmt(jdbcprepstmt);
-        }
-    }
-
-    protected void updateCard(Connection jdbcconn, String front)
-            throws SQLException {
-        String updateSQL = "Update Card set IsReviewable = 0 where Front = ?";
-        PreparedStatement jdbcprepstmt = null;
-
-        try {
-            jdbcprepstmt = jdbcconn.prepareStatement(updateSQL);
-            jdbcprepstmt.setString(1, front);
 
             jdbcprepstmt.executeUpdate();
         } finally {

@@ -31,7 +31,7 @@ public class FlashcardView {
 
         card = new BorderPane();
         card.setStyle("-fx-background-color: lightgray; -fx-padding: 10px; -fx-border-radius: 5px; -fx-border-color: black;");
-        if(!updateReviewableCards().isBlank() && !Objects.equals(updateReviewableCards(), "0")) {
+        if (!updateReviewableCards().isBlank() && !Objects.equals(updateReviewableCards(), "0")) {
             card.setOnMouseClicked(event -> reviewWindow(primaryStage));
         }
 
@@ -129,11 +129,27 @@ public class FlashcardView {
         Stage window = createWindow(primaryStage, "New Card", vbox, 350, 300);
         repeatButton.setOnAction(_ -> {
             showAnswer.setDisable(currentCard >= reviewableCards.size());
-            updateReviewLabel(reviewableCards, Question, Answer);
             repeatButton.setVisible(false);
             hardButton.setVisible(false);
             okayButton.setVisible(false);
             easyButton.setVisible(false);
+        });
+        hardButton.setOnAction(_ -> {
+            showAnswer.setDisable(currentCard >= reviewableCards.size());
+            try {
+                if (currentCard < reviewableCards.size()) {
+                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getFront());
+                }
+                repeatButton.setVisible(false);
+                hardButton.setVisible(false);
+                okayButton.setVisible(false);
+                easyButton.setVisible(false);
+                currentCard++;
+                updateReviewLabel(reviewableCards, Question, Answer);
+                viewModel.commitAction();
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
         });
 
         exitButton.setOnAction(_ -> {
@@ -149,7 +165,6 @@ public class FlashcardView {
                 !reviewableCards.get(currentCard).getFront().isBlank() && !reviewableCards.get(currentCard).getBack().isBlank()) {
             front.setText(reviewableCards.get(currentCard).getFront());
             back.setText(reviewableCards.get(currentCard).getBack());
-            currentCard++;
         } else {
             front.setText("No cards to Review !");
         }
@@ -157,7 +172,7 @@ public class FlashcardView {
 
     protected String updateReviewableCards() {
         try {
-            String result = viewModel.updateReviewableCards();
+            String result = viewModel.getReviewableCards();
 
             if (Objects.equals(result, "0") || result == null) {
                 card.setLeft(new Text("Cards to Review : "));

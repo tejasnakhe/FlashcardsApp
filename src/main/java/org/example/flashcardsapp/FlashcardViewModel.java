@@ -14,8 +14,12 @@ public class FlashcardViewModel {
         dao.createCard(front, back);
     }
 
-    protected String updateReviewableCards() throws SQLException {
-        return dao.setReviewableCards();
+    protected String getReviewableCards() throws SQLException {
+        return dao.getReviewableCards();
+    }
+
+    protected void setReviewableCards(String front) throws SQLException {
+        dao.setReviewableCards(front);
     }
 
     protected List<Flashcard> getCardInfo() {
