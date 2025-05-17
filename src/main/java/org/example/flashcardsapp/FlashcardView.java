@@ -133,21 +133,25 @@ public class FlashcardView {
             hideButtons(buttonList);
         });
         hardButton.setOnAction(_ -> {
-            showAnswer.setDisable(currentCard >= reviewableCards.size());
             try {
                 if (currentCard < reviewableCards.size()) {
                     viewModel.setReviewableCards(reviewableCards.get(currentCard).getFront());
+                    viewModel.commitAction();
                 }
-                hideButtons(buttonList);
                 currentCard++;
+                showAnswer.setDisable(currentCard >= reviewableCards.size());
+                hideButtons(buttonList);
                 updateReviewLabel(reviewableCards, Question, Answer);
-                viewModel.commitAction();
             } catch (SQLException e) {
                 throw new RuntimeException(e);
             }
         });
 
         exitButton.setOnAction(_ -> {
+                    if (updateReviewableCards().isBlank() || Objects.equals(updateReviewableCards(), "0")) {
+                        card.setOnMouseClicked(event -> {
+                        });
+                    }
                     updateReviewableCards();
                     window.close();
                 }
@@ -183,13 +187,13 @@ public class FlashcardView {
     }
 
     protected void hideButtons(List<Button> buttons) {
-        for(Button button : buttons) {
+        for (Button button : buttons) {
             button.setVisible(false);
         }
     }
 
     protected void unhideButtons(List<Button> buttons) {
-        for(Button button : buttons) {
+        for (Button button : buttons) {
             button.setVisible(true);
         }
     }
