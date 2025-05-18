@@ -101,13 +101,13 @@ public class FlashcardView {
         updateReviewLabel(reviewableCards, Question, Answer);
 
         Button repeatButton = createButton("Repeat", 75, 25);
-        Button hardButton = createButton("Hard", 75, 25);
-        Button okayButton = createButton("Okay", 75, 25);
         Button easyButton = createButton("Easy", 75, 25);
+        Button okayButton = createButton("Okay", 75, 25);
+        Button hardButton = createButton("Hard", 75, 25);
         buttonList.add(repeatButton);
-        buttonList.add(hardButton);
-        buttonList.add(okayButton);
         buttonList.add(easyButton);
+        buttonList.add(okayButton);
+        buttonList.add(hardButton);
 
         hideButtons(buttonList);
 
@@ -121,17 +121,49 @@ public class FlashcardView {
         });
 
         Region spacer = createRegion();
-        HBox hbox = new HBox(10, repeatButton, hardButton, okayButton, easyButton);
+        HBox hbox = new HBox(10, repeatButton, easyButton, okayButton, hardButton);
 
         VBox vbox = createVBox();
         vbox.getChildren().addAll(Question, Answer, spacer, showAnswer, hbox, exitButton);
 
         Stage window = createWindow(primaryStage, "New Card", vbox, 350, 300);
+
         repeatButton.setOnAction(_ -> {
             showAnswer.setDisable(currentCard >= reviewableCards.size());
             Answer.setVisible(false);
             hideButtons(buttonList);
         });
+
+        easyButton.setOnAction(_ -> {
+            try {
+                if (currentCard < reviewableCards.size()) {
+                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getFront());
+                    viewModel.commitAction();
+                }
+                currentCard++;
+                showAnswer.setDisable(currentCard >= reviewableCards.size());
+                hideButtons(buttonList);
+                updateReviewLabel(reviewableCards, Question, Answer);
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        okayButton.setOnAction(_ -> {
+            try {
+                if (currentCard < reviewableCards.size()) {
+                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getFront());
+                    viewModel.commitAction();
+                }
+                currentCard++;
+                showAnswer.setDisable(currentCard >= reviewableCards.size());
+                hideButtons(buttonList);
+                updateReviewLabel(reviewableCards, Question, Answer);
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
         hardButton.setOnAction(_ -> {
             try {
                 if (currentCard < reviewableCards.size()) {
@@ -153,6 +185,7 @@ public class FlashcardView {
                         });
                     }
                     updateReviewableCards();
+                    currentCard = 0;
                     window.close();
                 }
         );
