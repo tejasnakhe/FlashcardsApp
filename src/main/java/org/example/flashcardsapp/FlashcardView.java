@@ -6,8 +6,12 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.*;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -20,6 +24,7 @@ import java.util.Objects;
 public class FlashcardView {
     private BorderPane card;
     private final FlashcardViewModel viewModel;
+    private List<Flashcard> reviewableCards;
     private int currentCard = 0;
 
     public FlashcardView(FlashcardViewModel viewModel) {
@@ -30,15 +35,23 @@ public class FlashcardView {
         Button createNewCard = createButton("Create New Card", 300, 30);
         createNewCardWindow(primaryStage, createNewCard);
 
+        Button cardManagement = createButton("Manage Cards", 300, 30);
+        cardManagementWindow(primaryStage, cardManagement);
+
         card = new BorderPane();
-        card.setStyle("-fx-background-color: lightgray; -fx-padding: 10px; -fx-border-radius: 5px; -fx-border-color: black;");
+        card.setStyle("-fx-background-color: #eeeeee; " +
+                "-fx-padding: 15px; " +
+                "-fx-border-color: #cccccc; " +
+                "-fx-border-radius: 10px; " +
+                "-fx-background-radius: 10px;");
+//        card.setStyle("-fx-background-color: lightgray; -fx-padding: 10px; -fx-border-radius: 5px; -fx-border-color: black;");
         if (!updateReviewableCards().isBlank() && !Objects.equals(updateReviewableCards(), "0")) {
             card.setOnMouseClicked(event -> reviewWindow(primaryStage));
         }
 
         Region spacer = createRegion();
         VBox vbox = createVBox();
-        vbox.getChildren().addAll(card, spacer, createNewCard);
+        vbox.getChildren().addAll(card, spacer, createNewCard, cardManagement);
 
         return vbox;
     }
@@ -91,8 +104,80 @@ public class FlashcardView {
         });
     }
 
+    private void cardManagementWindow(Stage primaryStage, Button manageButton) {
+        reviewableCards = viewModel.getCardInfo();
+
+        VBox vbox = createVBox();
+
+        Button acceptButton = createButton("Accept", 75, 25);
+        Button cancelButton = createButton("Cancel", 75, 25);
+
+        for (int i = 0; i < reviewableCards.size(); i++) {
+            BorderPane editcard = new BorderPane();
+            editcard.setLeft(new Text(reviewableCards.get(i).getFront()));
+            editcard.setStyle("-fx-background-color: #eeeeee; " +
+                    "-fx-padding: 15px; " +
+                    "-fx-border-color: #cccccc; " +
+                    "-fx-border-radius: 15px; " +
+                    "-fx-background-radius: 15px;");
+
+            editcard.setOnMouseClicked((MouseEvent event) -> {
+                System.out.println("Clicked: " + editcard.getLeft());
+            });
+
+            vbox.getChildren().add(editcard);
+        }
+
+        ScrollPane scrollPane = new ScrollPane(vbox);
+        scrollPane.setFitToWidth(true); // Makes sure the labels stretch to fit width
+        scrollPane.setPannable(true);   // Allows touch-based scrolling (optional)
+
+//        GridPane grid = new GridPane();
+//        grid.setPadding(new Insets(10, 10, 10, 10));
+//        grid.setHgap(8);
+//        grid.setVgap(10);
+//
+//        Label cardFront = new Label("Card Front");
+//        TextField cardFrontText = new TextField();
+//        Label cardBack = new Label("Card Back");
+//        TextField cardBackText = new TextField();
+//
+//        grid.add(cardFront, 0, 1);
+//        grid.add(cardFrontText, 1, 1);
+//        grid.add(cardBack, 0, 3);
+//        grid.add(cardBackText, 1, 3);
+//        grid.add(acceptButton, 1, 4);
+//        grid.add(cancelButton, 2, 4);
+
+        manageButton.setOnAction(_ -> {
+            Stage window = createWindow(primaryStage, "Manage Cards", scrollPane, 350, 350);
+            acceptButton.setOnAction(_ -> {
+//                try {
+//                    if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
+//                        viewModel.createNewCard(cardFrontText.getText(), cardBackText.getText());
+//                        cardFrontText.clear();
+//                        cardBackText.clear();
+//                        viewModel.commitAction();
+//                    }
+//                    updateReviewableCards();
+//                } catch (SQLException e) {
+//                    throw new RuntimeException(e);
+//                }
+                window.close();
+            });
+            cancelButton.setOnAction(_ -> {
+                try {
+                    viewModel.rollbackAction();
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
+                window.close();
+            });
+        });
+    }
+
     private void reviewWindow(Stage primaryStage) {
-        List<Flashcard> reviewableCards = viewModel.getCardInfo();
+        reviewableCards = viewModel.getCardInfo();
         List<Button> buttonList = new ArrayList<>();
 
         Label Question = new Label("");
@@ -126,7 +211,7 @@ public class FlashcardView {
         VBox vbox = createVBox();
         vbox.getChildren().addAll(Question, Answer, spacer, showAnswer, hbox, exitButton);
 
-        Stage window = createWindow(primaryStage, "New Card", vbox, 350, 300);
+        Stage window = createWindow(primaryStage, "Card Review", vbox, 350, 300);
 
         repeatButton.setOnAction(_ -> {
             showAnswer.setDisable(currentCard >= reviewableCards.size());
