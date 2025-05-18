@@ -8,7 +8,7 @@ public class FlashcardDAO {
     private final Connection jdbcconn;
 
     public FlashcardDAO(Connection conn) {
-        this.jdbcconn = DBConnection.getConnection();
+        this.jdbcconn = conn;
     }
 
     private void closePrepStmt(PreparedStatement stmt) throws SQLException {
@@ -87,6 +87,25 @@ public class FlashcardDAO {
         } finally {
             closePrepStmt(jdbcprepstmt);
         }
+    }
+
+    protected List<Flashcard> getAvailableCards() {
+        ResultSet jdbcrs;
+        List<Flashcard> card = new java.util.ArrayList<>(List.of());
+
+        try {
+            Statement stmt = jdbcconn.createStatement();
+            jdbcrs = stmt.executeQuery("select * from Card");
+
+            while (jdbcrs.next()) {
+                card.add(new Flashcard(jdbcrs.getString("Front"), jdbcrs.getString("Back")));
+                commitAction();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+
+        return card;
     }
 
     protected void displayCard(Connection jdbcconn) {

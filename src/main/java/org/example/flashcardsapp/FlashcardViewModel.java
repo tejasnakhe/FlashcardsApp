@@ -22,6 +22,10 @@ public class FlashcardViewModel {
         dao.setReviewableCards(front);
     }
 
+    protected List<Flashcard> getAvailableCards() {
+        return dao.getAvailableCards();
+    }
+
     protected List<Flashcard> getCardInfo() {
         return dao.updateCardInfo();
     }

@@ -10,8 +10,6 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.*;
-import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -46,7 +44,7 @@ public class FlashcardView {
                 "-fx-background-radius: 10px;");
 //        card.setStyle("-fx-background-color: lightgray; -fx-padding: 10px; -fx-border-radius: 5px; -fx-border-color: black;");
         if (!updateReviewableCards().isBlank() && !Objects.equals(updateReviewableCards(), "0")) {
-            card.setOnMouseClicked(event -> reviewWindow(primaryStage));
+            card.setOnMouseClicked(_ -> reviewWindow(primaryStage));
         }
 
         Region spacer = createRegion();
@@ -105,25 +103,23 @@ public class FlashcardView {
     }
 
     private void cardManagementWindow(Stage primaryStage, Button manageButton) {
-        reviewableCards = viewModel.getCardInfo();
+        reviewableCards = viewModel.getAvailableCards();
 
         VBox vbox = createVBox();
 
         Button acceptButton = createButton("Accept", 75, 25);
         Button cancelButton = createButton("Cancel", 75, 25);
 
-        for (int i = 0; i < reviewableCards.size(); i++) {
+        for (Flashcard reviewableCard : reviewableCards) {
             BorderPane editcard = new BorderPane();
-            editcard.setLeft(new Text(reviewableCards.get(i).getFront()));
+            editcard.setLeft(new Text(reviewableCard.getFront()));
             editcard.setStyle("-fx-background-color: #eeeeee; " +
                     "-fx-padding: 15px; " +
                     "-fx-border-color: #cccccc; " +
                     "-fx-border-radius: 15px; " +
                     "-fx-background-radius: 15px;");
 
-            editcard.setOnMouseClicked((MouseEvent event) -> {
-                System.out.println("Clicked: " + editcard.getLeft());
-            });
+            editcard.setOnMouseClicked((MouseEvent _) -> System.out.println("Clicked: " + editcard.getLeft()));
 
             vbox.getChildren().add(editcard);
         }
@@ -266,7 +262,7 @@ public class FlashcardView {
 
         exitButton.setOnAction(_ -> {
                     if (updateReviewableCards().isBlank() || Objects.equals(updateReviewableCards(), "0")) {
-                        card.setOnMouseClicked(event -> {
+                        card.setOnMouseClicked(_ -> {
                         });
                     }
                     updateReviewableCards();
