@@ -106,9 +106,6 @@ public class FlashcardView {
         reviewableCards = viewModel.getAvailableCards();
 
         VBox vbox = createVBox();
-
-        Button acceptButton = createButton("Accept", 75, 25);
-        Button cancelButton = createButton("Cancel", 75, 25);
         Button exitButton = createButton("Exit", 125, 35);
         Region spacer = createRegion();
         HBox exitBox = new HBox(spacer, exitButton);
@@ -117,6 +114,7 @@ public class FlashcardView {
             BorderPane editcard = new BorderPane();
             HBox buttonBox = new HBox();
             Button editButton = createButton("Edit", 50, 25);
+            editButton.setOnAction(_ -> editWindow(primaryStage));
             Button removeButton = createButton("Remove", 75, 25);
             buttonBox.setSpacing(10);
             buttonBox.getChildren().addAll(editButton, removeButton);
@@ -128,8 +126,6 @@ public class FlashcardView {
                     "-fx-border-radius: 15px; " +
                     "-fx-background-radius: 15px;");
 
-            editcard.setOnMouseClicked((MouseEvent _) -> System.out.println("Clicked: " + editcard.getLeft()));
-
             vbox.getChildren().add(editcard);
         }
 
@@ -140,26 +136,36 @@ public class FlashcardView {
         scrollPane.setFitToWidth(true); // Makes sure the labels stretch to fit width
         scrollPane.setPannable(true);   // Allows touch-based scrolling (optional)
 
-//        GridPane grid = new GridPane();
-//        grid.setPadding(new Insets(10, 10, 10, 10));
-//        grid.setHgap(8);
-//        grid.setVgap(10);
-//
-//        Label cardFront = new Label("Card Front");
-//        TextField cardFrontText = new TextField();
-//        Label cardBack = new Label("Card Back");
-//        TextField cardBackText = new TextField();
-//
-//        grid.add(cardFront, 0, 1);
-//        grid.add(cardFrontText, 1, 1);
-//        grid.add(cardBack, 0, 3);
-//        grid.add(cardBackText, 1, 3);
-//        grid.add(acceptButton, 1, 4);
-//        grid.add(cancelButton, 2, 4);
-
         manageButton.setOnAction(_ -> {
             Stage window = createWindow(primaryStage, "Manage Cards", scrollPane, 350, 375);
-            acceptButton.setOnAction(_ -> {
+            exitButton.setOnAction(_ -> window.close());
+        });
+    }
+
+    private void editWindow(Stage primaryStage) {
+        GridPane grid = new GridPane();
+        grid.setPadding(new Insets(10, 10, 10, 10));
+        grid.setHgap(8);
+        grid.setVgap(10);
+
+        Label cardFront = new Label("Card Front");
+        TextField cardFrontText = new TextField();
+        Label cardBack = new Label("Card Back");
+        TextField cardBackText = new TextField();
+
+        Button acceptButton = createButton("Accept", 75, 25);
+        Button cancelButton = createButton("Cancel", 75, 25);
+
+        grid.add(cardFront, 0, 1);
+        grid.add(cardFrontText, 1, 1);
+        grid.add(cardBack, 0, 3);
+        grid.add(cardBackText, 1, 3);
+        grid.add(acceptButton, 1, 4);
+        grid.add(cancelButton, 2, 4);
+
+        Stage window = createWindow(primaryStage, "Edit Card", grid, 350, 140);
+
+        acceptButton.setOnAction(_ -> {
 //                try {
 //                    if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
 //                        viewModel.createNewCard(cardFrontText.getText(), cardBackText.getText());
@@ -171,16 +177,15 @@ public class FlashcardView {
 //                } catch (SQLException e) {
 //                    throw new RuntimeException(e);
 //                }
-                window.close();
-            });
-            cancelButton.setOnAction(_ -> {
-                try {
-                    viewModel.rollbackAction();
-                } catch (SQLException e) {
-                    throw new RuntimeException(e);
-                }
-                window.close();
-            });
+            window.close();
+        });
+        cancelButton.setOnAction(_ -> {
+            try {
+                viewModel.rollbackAction();
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+            window.close();
         });
     }
 
