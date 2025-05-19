@@ -126,15 +126,16 @@ public class FlashcardDAO {
         }
     }
 
-    protected void updateCard(Connection jdbcconn, String back, String front)
+    protected void editCard(String oldfront, String newfront, String back)
             throws SQLException {
-        String updateSQL = "Update Card set Back = ? where Front = ?";
+        String updateSQL = "Update Card set Front = ?, Back = ? where Front = ?";
         PreparedStatement jdbcprepstmt = null;
 
         try {
             jdbcprepstmt = jdbcconn.prepareStatement(updateSQL);
-            jdbcprepstmt.setString(1, back);
-            jdbcprepstmt.setString(2, front);
+            jdbcprepstmt.setString(1, newfront);
+            jdbcprepstmt.setString(2, back);
+            jdbcprepstmt.setString(3, oldfront);
 
             jdbcprepstmt.executeUpdate();
         } finally {
@@ -142,7 +143,7 @@ public class FlashcardDAO {
         }
     }
 
-    protected void deleteCard(Connection jdbcconn, String front)
+    protected void deleteCard(String front)
             throws SQLException {
         String deleteSQL = "Delete from Card where Front = ?";
         PreparedStatement jdbcprepstmt = null;

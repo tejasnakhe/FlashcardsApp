@@ -114,7 +114,7 @@ public class FlashcardView {
             BorderPane editcard = new BorderPane();
             HBox buttonBox = new HBox();
             Button editButton = createButton("Edit", 50, 25);
-            editButton.setOnAction(_ -> editWindow(primaryStage));
+            editButton.setOnAction(_ -> editWindow(primaryStage, reviewableCard));
             Button removeButton = createButton("Remove", 75, 25);
             buttonBox.setSpacing(10);
             buttonBox.getChildren().addAll(editButton, removeButton);
@@ -142,16 +142,16 @@ public class FlashcardView {
         });
     }
 
-    private void editWindow(Stage primaryStage) {
+    private void editWindow(Stage primaryStage, Flashcard editcard) {
         GridPane grid = new GridPane();
         grid.setPadding(new Insets(10, 10, 10, 10));
         grid.setHgap(8);
         grid.setVgap(10);
 
         Label cardFront = new Label("Card Front");
-        TextField cardFrontText = new TextField();
+        TextField cardFrontText = new TextField(editcard.getFront());
         Label cardBack = new Label("Card Back");
-        TextField cardBackText = new TextField();
+        TextField cardBackText = new TextField(editcard.getBack());
 
         Button acceptButton = createButton("Accept", 75, 25);
         Button cancelButton = createButton("Cancel", 75, 25);
@@ -166,17 +166,19 @@ public class FlashcardView {
         Stage window = createWindow(primaryStage, "Edit Card", grid, 350, 140);
 
         acceptButton.setOnAction(_ -> {
-//                try {
-//                    if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
-//                        viewModel.createNewCard(cardFrontText.getText(), cardBackText.getText());
-//                        cardFrontText.clear();
-//                        cardBackText.clear();
-//                        viewModel.commitAction();
-//                    }
-//                    updateReviewableCards();
-//                } catch (SQLException e) {
-//                    throw new RuntimeException(e);
-//                }
+                try {
+                    if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
+                        viewModel.editCard(editcard.getFront(), cardFrontText.getText(), cardBackText.getText());
+                        editcard.setFront(cardFrontText.getText());
+                        editcard.setBack(cardBackText.getText());
+                        cardFrontText.clear();
+                        cardBackText.clear();
+                        viewModel.commitAction();
+                    }
+                    updateReviewableCards();
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
             window.close();
         });
         cancelButton.setOnAction(_ -> {
