@@ -109,9 +109,18 @@ public class FlashcardView {
 
         Button acceptButton = createButton("Accept", 75, 25);
         Button cancelButton = createButton("Cancel", 75, 25);
+        Button exitButton = createButton("Exit", 125, 35);
+        Region spacer = createRegion();
+        HBox exitBox = new HBox(spacer, exitButton);
 
         for (Flashcard reviewableCard : reviewableCards) {
             BorderPane editcard = new BorderPane();
+            HBox buttonBox = new HBox();
+            Button editButton = createButton("Edit", 50, 25);
+            Button removeButton = createButton("Remove", 75, 25);
+            buttonBox.setSpacing(10);
+            buttonBox.getChildren().addAll(editButton, removeButton);
+            editcard.setRight(buttonBox);
             editcard.setLeft(new Text(reviewableCard.getFront()));
             editcard.setStyle("-fx-background-color: #eeeeee; " +
                     "-fx-padding: 15px; " +
@@ -123,6 +132,9 @@ public class FlashcardView {
 
             vbox.getChildren().add(editcard);
         }
+
+        vbox.getChildren().addAll(exitBox);
+        VBox.setMargin(exitBox, new Insets(35, 0, 0, 0));
 
         ScrollPane scrollPane = new ScrollPane(vbox);
         scrollPane.setFitToWidth(true); // Makes sure the labels stretch to fit width
@@ -146,7 +158,7 @@ public class FlashcardView {
 //        grid.add(cancelButton, 2, 4);
 
         manageButton.setOnAction(_ -> {
-            Stage window = createWindow(primaryStage, "Manage Cards", scrollPane, 350, 350);
+            Stage window = createWindow(primaryStage, "Manage Cards", scrollPane, 350, 375);
             acceptButton.setOnAction(_ -> {
 //                try {
 //                    if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
@@ -343,7 +355,8 @@ public class FlashcardView {
     public Region createRegion() {
         Region region = new Region();
         region.setPrefHeight(Region.USE_COMPUTED_SIZE);
-        VBox.setVgrow(region, javafx.scene.layout.Priority.ALWAYS);
+        VBox.setVgrow(region, Priority.ALWAYS);
+        HBox.setHgrow(region, Priority.ALWAYS);
 
         return region;
     }
