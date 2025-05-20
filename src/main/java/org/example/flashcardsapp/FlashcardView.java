@@ -40,6 +40,9 @@ public class FlashcardView {
         Button cardManagement = createButton("Manage Cards", 300, 30);
         cardManagementWindow(primaryStage, cardManagement);
 
+        Button exitProgram = createButton("Exit", 300, 30);
+        exitProgram.setOnAction(_ -> primaryStage.close());
+
         card = new BorderPane();
         card.setStyle("-fx-background-color: #eeeeee; " +
                 "-fx-padding: 15px; " +
@@ -53,7 +56,7 @@ public class FlashcardView {
 
         Region spacer = createRegion();
         VBox vbox = createVBox();
-        vbox.getChildren().addAll(card, spacer, createNewCard, cardManagement);
+        vbox.getChildren().addAll(card, spacer, createNewCard, cardManagement, exitProgram);
 
         return vbox;
     }
@@ -90,6 +93,7 @@ public class FlashcardView {
                         viewModel.commitAction();
                     }
                     updateReviewableCards();
+                    refreshList();
                 } catch (SQLException e) {
                     throw new RuntimeException(e);
                 }
@@ -134,9 +138,19 @@ public class FlashcardView {
 
     // Function to update the VBox when flashcards change
     private void updateVBox(VBox vbox) {
-        vbox.getChildren().clear();
+        Node exitBox = vbox.getChildren().stream()
+                .filter(node -> node instanceof HBox)
+                .findFirst()
+                .orElse(null); // Keep reference to exitBox
+
+        vbox.getChildren().clear(); // Remove everything
+
         for (Flashcard observableCard : observableCards) {
-            vbox.getChildren().add(createCardNode(observableCard));
+            vbox.getChildren().add(createCardNode(observableCard)); // Add flashcards
+        }
+
+        if (exitBox != null) {
+            vbox.getChildren().add(exitBox); // Re-add exitBox
         }
     }
 
@@ -149,7 +163,15 @@ public class FlashcardView {
         editButton.setOnAction(_ -> editWindow(editcard, observableCard));
 
         Button removeButton = createButton("Remove", 75, 25);
-        removeButton.setOnAction(_ -> observableCards.remove(observableCard));
+        removeButton.setOnAction(_ -> {
+            try {
+                viewModel.deleteCard(observableCard.getFront());
+                updateReviewableCards();
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+            refreshList();
+        });
 
         buttonBox.getChildren().addAll(editButton, removeButton);
         editcard.setRight(buttonBox);
