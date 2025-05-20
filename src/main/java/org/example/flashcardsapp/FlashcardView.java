@@ -1,5 +1,8 @@
 package org.example.flashcardsapp;
 
+import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -23,6 +26,7 @@ public class FlashcardView {
     private BorderPane card;
     private final FlashcardViewModel viewModel;
     private List<Flashcard> reviewableCards;
+    private ObservableList<Flashcard> observableCards;
     private int currentCard = 0;
 
     public FlashcardView(FlashcardViewModel viewModel) {
@@ -103,55 +107,75 @@ public class FlashcardView {
     }
 
     private void cardManagementWindow(Stage primaryStage, Button manageButton) {
-        reviewableCards = viewModel.getAvailableCards();
+        observableCards = FXCollections.observableArrayList(viewModel.getAvailableCards());
 
         VBox vbox = createVBox();
         Button exitButton = createButton("Exit", 125, 35);
         Region spacer = createRegion();
         HBox exitBox = new HBox(spacer, exitButton);
 
-        for (Flashcard reviewableCard : reviewableCards) {
-            BorderPane editcard = new BorderPane();
-            HBox buttonBox = new HBox();
-            Button editButton = createButton("Edit", 50, 25);
-            editButton.setOnAction(_ -> editWindow(primaryStage, reviewableCard));
-            Button removeButton = createButton("Remove", 75, 25);
-            buttonBox.setSpacing(10);
-            buttonBox.getChildren().addAll(editButton, removeButton);
-            editcard.setRight(buttonBox);
-            editcard.setLeft(new Text(reviewableCard.getFront()));
-            editcard.setStyle("-fx-background-color: #eeeeee; " +
-                    "-fx-padding: 15px; " +
-                    "-fx-border-color: #cccccc; " +
-                    "-fx-border-radius: 15px; " +
-                    "-fx-background-radius: 15px;");
+        updateVBox(vbox); // Populate UI initially
 
-            vbox.getChildren().add(editcard);
-        }
+        // ListChangeListener to detect changes and update UI
+        observableCards.addListener((ListChangeListener<Flashcard>) change -> updateVBox(vbox));
 
         vbox.getChildren().addAll(exitBox);
         VBox.setMargin(exitBox, new Insets(35, 0, 0, 0));
 
         ScrollPane scrollPane = new ScrollPane(vbox);
-        scrollPane.setFitToWidth(true); // Makes sure the labels stretch to fit width
-        scrollPane.setPannable(true);   // Allows touch-based scrolling (optional)
+        scrollPane.setFitToWidth(true);
+        scrollPane.setPannable(true);
 
         manageButton.setOnAction(_ -> {
-            Stage window = createWindow(primaryStage, "Manage Cards", scrollPane, 350, 375);
+            Stage window = createWindow(primaryStage, "Manage Cards", scrollPane, 425, 490);
             exitButton.setOnAction(_ -> window.close());
         });
     }
 
-    private void editWindow(Stage primaryStage, Flashcard editcard) {
+    // Function to update the VBox when flashcards change
+    private void updateVBox(VBox vbox) {
+        vbox.getChildren().clear();
+        for (Flashcard observableCard : observableCards) {
+            vbox.getChildren().add(createCardNode(observableCard));
+        }
+    }
+
+    // Function to create UI nodes for each flashcard
+    private Node createCardNode(Flashcard observableCard) {
+        BorderPane editcard = new BorderPane();
+        HBox buttonBox = new HBox(10);
+
+        Button editButton = createButton("Edit", 50, 25);
+        editButton.setOnAction(_ -> editWindow(editcard, observableCard));
+
+        Button removeButton = createButton("Remove", 75, 25);
+        removeButton.setOnAction(_ -> observableCards.remove(observableCard));
+
+        buttonBox.getChildren().addAll(editButton, removeButton);
+        editcard.setRight(buttonBox);
+        editcard.setLeft(new Text(observableCard.getFront()));
+
+        editcard.setStyle("-fx-background-color: #eeeeee; " +
+                "-fx-padding: 15px; " +
+                "-fx-border-color: #cccccc; " +
+                "-fx-border-radius: 15px; " +
+                "-fx-background-radius: 15px;");
+        return editcard;
+    }
+
+    // Edit window where changes are made
+    private void editWindow(BorderPane editcard, Flashcard flashcard) {
+        Stage primaryStage = (Stage) editcard.getScene().getWindow();
+
         GridPane grid = new GridPane();
         grid.setPadding(new Insets(10, 10, 10, 10));
         grid.setHgap(8);
         grid.setVgap(10);
 
         Label cardFront = new Label("Card Front");
-        TextField cardFrontText = new TextField(editcard.getFront());
+        TextField cardFrontText = new TextField(flashcard.getFront());
         Label cardBack = new Label("Card Back");
-        TextField cardBackText = new TextField(editcard.getBack());
+        TextField cardBackText = new TextField(flashcard.getBack());
 
         Button acceptButton = createButton("Accept", 75, 25);
         Button cancelButton = createButton("Cancel", 75, 25);
@@ -166,21 +190,20 @@ public class FlashcardView {
         Stage window = createWindow(primaryStage, "Edit Card", grid, 350, 140);
 
         acceptButton.setOnAction(_ -> {
-                try {
-                    if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
-                        viewModel.editCard(editcard.getFront(), cardFrontText.getText(), cardBackText.getText());
-                        editcard.setFront(cardFrontText.getText());
-                        editcard.setBack(cardBackText.getText());
-                        cardFrontText.clear();
-                        cardBackText.clear();
-                        viewModel.commitAction();
-                    }
-                    updateReviewableCards();
-                } catch (SQLException e) {
-                    throw new RuntimeException(e);
+            try {
+                if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
+                    viewModel.editCard(flashcard.getFront(), cardFrontText.getText(), cardBackText.getText());
+                    flashcard.setFront(cardFrontText.getText());
+                    flashcard.setBack(cardBackText.getText());
+                    viewModel.commitAction();
                 }
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
             window.close();
+            refreshList(); // Update the UI after closing edit window
         });
+
         cancelButton.setOnAction(_ -> {
             try {
                 viewModel.rollbackAction();
@@ -190,6 +213,100 @@ public class FlashcardView {
             window.close();
         });
     }
+
+    // Refresh the list after edits
+    private void refreshList() {
+        observableCards.setAll(viewModel.getAvailableCards()); // Updates the ObservableList
+    }
+
+//    private void cardManagementWindow(Stage primaryStage, Button manageButton) {
+//        reviewableCards = viewModel.getAvailableCards();
+//
+//        VBox vbox = createVBox();
+//        Button exitButton = createButton("Exit", 125, 35);
+//        Region spacer = createRegion();
+//        HBox exitBox = new HBox(spacer, exitButton);
+//
+//        for (Flashcard reviewableCard : reviewableCards) {
+//            BorderPane editcard = new BorderPane();
+//            HBox buttonBox = new HBox();
+//            Button editButton = createButton("Edit", 50, 25);
+//            editButton.setOnAction(_ -> editWindow(primaryStage, reviewableCard));
+//            Button removeButton = createButton("Remove", 75, 25);
+//            buttonBox.setSpacing(10);
+//            buttonBox.getChildren().addAll(editButton, removeButton);
+//            editcard.setRight(buttonBox);
+//            editcard.setLeft(new Text(reviewableCard.getFront()));
+//            editcard.setStyle("-fx-background-color: #eeeeee; " +
+//                    "-fx-padding: 15px; " +
+//                    "-fx-border-color: #cccccc; " +
+//                    "-fx-border-radius: 15px; " +
+//                    "-fx-background-radius: 15px;");
+//
+//            vbox.getChildren().add(editcard);
+//        }
+//
+//        vbox.getChildren().addAll(exitBox);
+//        VBox.setMargin(exitBox, new Insets(35, 0, 0, 0));
+//
+//        ScrollPane scrollPane = new ScrollPane(vbox);
+//        scrollPane.setFitToWidth(true); // Makes sure the labels stretch to fit width
+//        scrollPane.setPannable(true);   // Allows touch-based scrolling (optional)
+//
+//        manageButton.setOnAction(_ -> {
+//            Stage window = createWindow(primaryStage, "Manage Cards", scrollPane, 425, 490);
+//            exitButton.setOnAction(_ -> window.close());
+//        });
+//    }
+//
+//    private void editWindow(Stage primaryStage, Flashcard editcard) {
+//        GridPane grid = new GridPane();
+//        grid.setPadding(new Insets(10, 10, 10, 10));
+//        grid.setHgap(8);
+//        grid.setVgap(10);
+//
+//        Label cardFront = new Label("Card Front");
+//        TextField cardFrontText = new TextField(editcard.getFront());
+//        Label cardBack = new Label("Card Back");
+//        TextField cardBackText = new TextField(editcard.getBack());
+//
+//        Button acceptButton = createButton("Accept", 75, 25);
+//        Button cancelButton = createButton("Cancel", 75, 25);
+//
+//        grid.add(cardFront, 0, 1);
+//        grid.add(cardFrontText, 1, 1);
+//        grid.add(cardBack, 0, 3);
+//        grid.add(cardBackText, 1, 3);
+//        grid.add(acceptButton, 1, 4);
+//        grid.add(cancelButton, 2, 4);
+//
+//        Stage window = createWindow(primaryStage, "Edit Card", grid, 350, 140);
+//
+//        acceptButton.setOnAction(_ -> {
+//                try {
+//                    if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
+//                        viewModel.editCard(editcard.getFront(), cardFrontText.getText(), cardBackText.getText());
+//                        editcard.setFront(cardFrontText.getText());
+//                        editcard.setBack(cardBackText.getText());
+//                        cardFrontText.clear();
+//                        cardBackText.clear();
+//                        viewModel.commitAction();
+//                    }
+//                    updateReviewableCards();
+//                } catch (SQLException e) {
+//                    throw new RuntimeException(e);
+//                }
+//            window.close();
+//        });
+//        cancelButton.setOnAction(_ -> {
+//            try {
+//                viewModel.rollbackAction();
+//            } catch (SQLException e) {
+//                throw new RuntimeException(e);
+//            }
+//            window.close();
+//        });
+//    }
 
     private void reviewWindow(Stage primaryStage) {
         reviewableCards = viewModel.getCardInfo();
