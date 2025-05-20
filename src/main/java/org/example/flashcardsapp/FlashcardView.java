@@ -11,7 +11,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.*;
 import javafx.scene.text.Text;
 import javafx.stage.Modality;
@@ -26,7 +25,7 @@ public class FlashcardView {
     private BorderPane card;
     private final FlashcardViewModel viewModel;
     private List<Flashcard> reviewableCards;
-    private ObservableList<Flashcard> observableCards;
+    private ObservableList<Flashcard> availableCards;
     private int currentCard = 0;
 
     public FlashcardView(FlashcardViewModel viewModel) {
@@ -111,7 +110,7 @@ public class FlashcardView {
     }
 
     private void cardManagementWindow(Stage primaryStage, Button manageButton) {
-        observableCards = FXCollections.observableArrayList(viewModel.getAvailableCards());
+        availableCards = FXCollections.observableArrayList(viewModel.getAvailableCards());
 
         VBox vbox = createVBox();
         Button exitButton = createButton("Exit", 125, 35);
@@ -121,7 +120,7 @@ public class FlashcardView {
         updateVBox(vbox); // Populate UI initially
 
         // ListChangeListener to detect changes and update UI
-        observableCards.addListener((ListChangeListener<Flashcard>) change -> updateVBox(vbox));
+        availableCards.addListener((ListChangeListener<Flashcard>) change -> updateVBox(vbox));
 
         vbox.getChildren().addAll(exitBox);
         VBox.setMargin(exitBox, new Insets(35, 0, 0, 0));
@@ -145,7 +144,7 @@ public class FlashcardView {
 
         vbox.getChildren().clear(); // Remove everything
 
-        for (Flashcard observableCard : observableCards) {
+        for (Flashcard observableCard : availableCards) {
             vbox.getChildren().add(createCardNode(observableCard)); // Add flashcards
         }
 
@@ -238,7 +237,7 @@ public class FlashcardView {
 
     // Refresh the list after edits
     private void refreshList() {
-        observableCards.setAll(viewModel.getAvailableCards()); // Updates the ObservableList
+        availableCards.setAll(viewModel.getAvailableCards()); // Updates the ObservableList
     }
 
 //    private void cardManagementWindow(Stage primaryStage, Button manageButton) {
@@ -331,7 +330,7 @@ public class FlashcardView {
 //    }
 
     private void reviewWindow(Stage primaryStage) {
-        reviewableCards = viewModel.getCardInfo();
+        reviewableCards = viewModel.getReviewableCardInfo();
         List<Button> buttonList = new ArrayList<>();
 
         Label Question = new Label("");
@@ -443,7 +442,7 @@ public class FlashcardView {
 
     protected String updateReviewableCards() {
         try {
-            String result = viewModel.getReviewableCards();
+            String result = viewModel.getTotalReviewableCards();
 
             if (Objects.equals(result, "0") || result == null) {
                 card.setLeft(new Text("Cards to Review : "));

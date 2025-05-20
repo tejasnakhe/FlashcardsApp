@@ -36,7 +36,7 @@ public class FlashcardDAO {
         }
     }
 
-    protected List<Flashcard> updateCardInfo() {
+    protected List<Flashcard> getReviewableCardInfo() {
         ResultSet jdbcrs;
         List<Flashcard> card = new java.util.ArrayList<>(List.of());
 
@@ -55,15 +55,7 @@ public class FlashcardDAO {
         return card;
     }
 
-    protected void commitAction() throws SQLException {
-        jdbcconn.commit();
-    }
-
-    protected void rollbackAction() throws SQLException {
-        jdbcconn.rollback();
-    }
-
-    protected String getReviewableCards() throws SQLException {
+    protected String getTotalReviewableCards() throws SQLException {
         Statement stmt = jdbcconn.createStatement();
         ResultSet jdbcrs = stmt.executeQuery("Select SUM(IsReviewable) as TotalReviewable from Card");
         String result = "0";
@@ -108,24 +100,6 @@ public class FlashcardDAO {
         return card;
     }
 
-    protected void displayCard(Connection jdbcconn) {
-        try {
-            Statement stmt = jdbcconn.createStatement();
-            ResultSet jdbcrs = stmt.executeQuery("select * from Card");
-
-            while (jdbcrs.next()) {
-                if (jdbcrs.getString("Front").isEmpty() || jdbcrs.getString("Back").isEmpty()) {
-                    System.out.println("No cards to Display");
-                } else {
-                    System.out.println("Front: " + jdbcrs.getString("Front") + "\n" +
-                            "Back: " + jdbcrs.getString("Back") + "\n");
-                }
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
     protected void editCard(String oldfront, String newfront, String back)
             throws SQLException {
         String updateSQL = "Update Card set Front = ?, Back = ? where Front = ?";
@@ -156,5 +130,13 @@ public class FlashcardDAO {
         } finally {
             closePrepStmt(jdbcprepstmt);
         }
+    }
+
+    protected void commitAction() throws SQLException {
+        jdbcconn.commit();
+    }
+
+    protected void rollbackAction() throws SQLException {
+        jdbcconn.rollback();
     }
 }
