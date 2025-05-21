@@ -7,10 +7,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
-import javafx.scene.control.TextField;
+import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.text.Text;
 import javafx.stage.Modality;
@@ -96,7 +93,7 @@ public class FlashcardView {
                     card.setOnMouseClicked(_ -> reviewWindow(primaryStage));
                     refreshList();
                 } catch (SQLException e) {
-                    throw new RuntimeException(e);
+                    showErrorDialog("Card with same title already exists");
                 }
                 window.close();
             });
@@ -374,6 +371,14 @@ public class FlashcardView {
         for (Button button : buttons) {
             button.setVisible(true);
         }
+    }
+
+    private void showErrorDialog(String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Critical Error");
+        alert.setHeaderText("Duplicate Entry");
+        alert.setContentText(message);
+        alert.showAndWait(); // Shows the error window
     }
 
     public Button createButton(String displayText, double width, double height) {
