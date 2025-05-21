@@ -120,7 +120,7 @@ public class FlashcardView {
         updateVBox(vbox); // Populate UI initially
 
         // ListChangeListener to detect changes and update UI
-        availableCards.addListener((ListChangeListener<Flashcard>) change -> updateVBox(vbox));
+        availableCards.addListener((ListChangeListener<Flashcard>) _ -> updateVBox(vbox));
 
         vbox.getChildren().addAll(exitBox);
         VBox.setMargin(exitBox, new Insets(35, 0, 0, 0));
@@ -130,7 +130,7 @@ public class FlashcardView {
         scrollPane.setPannable(true);
 
         manageButton.setOnAction(_ -> {
-            Stage window = createWindow(primaryStage, "Manage Cards", scrollPane, 425, 490);
+            Stage window = createWindow(primaryStage, "Manage Cards", scrollPane);
             exitButton.setOnAction(_ -> window.close());
         });
     }
@@ -155,8 +155,11 @@ public class FlashcardView {
 
     // Function to create UI nodes for each flashcard
     private Node createCardNode(Flashcard observableCard) {
-        BorderPane editcard = new BorderPane();
-        HBox buttonBox = new HBox(10);
+        HBox editcard = new HBox(10);
+        editcard.setPrefWidth(500);
+
+        Label Title = new Label(observableCard.getFront());
+        Region spacer = createRegion();
 
         Button editButton = createButton("Edit", 50, 25);
         editButton.setOnAction(_ -> editWindow(editcard, observableCard));
@@ -172,10 +175,7 @@ public class FlashcardView {
             refreshList();
         });
 
-        buttonBox.getChildren().addAll(editButton, removeButton);
-        editcard.setRight(buttonBox);
-        editcard.setLeft(new Text(observableCard.getFront()));
-
+        editcard.getChildren().addAll(Title, spacer, editButton, removeButton);
         editcard.setStyle("-fx-background-color: #eeeeee; " +
                 "-fx-padding: 15px; " +
                 "-fx-border-color: #cccccc; " +
@@ -185,7 +185,7 @@ public class FlashcardView {
     }
 
     // Edit window where changes are made
-    private void editWindow(BorderPane editcard, Flashcard flashcard) {
+    private void editWindow(HBox editcard, Flashcard flashcard) {
         Stage primaryStage = (Stage) editcard.getScene().getWindow();
 
         GridPane grid = new GridPane();
@@ -445,11 +445,13 @@ public class FlashcardView {
             String result = viewModel.getTotalReviewableCards();
 
             if (Objects.equals(result, "0") || result == null) {
-                card.setLeft(new Text("Cards to Review : "));
-                card.setRight(new Text(result));
+                card.setLeft(null);
+                card.setRight(null);
+                card.setCenter(new Text("No Cards to Review"));
             } else {
-                card.setLeft(new Text("Cards to Review : "));
+                card.setLeft(new Text("All"));
                 card.setRight(new Text(result));
+                card.setCenter(null);
             }
             return result;
         } catch (SQLException e) {
@@ -491,6 +493,19 @@ public class FlashcardView {
         window.initOwner(primaryStage);
 
         window.setScene(new Scene(new StackPane(node), prefWidth, prefHeight));
+        window.sizeToScene();
+        window.show();
+
+        return window;
+    }
+
+    public Stage createWindow(Stage primaryStage, String windowname, Node node) {
+        Stage window = new Stage();
+        window.setTitle(windowname);
+        window.initModality(Modality.APPLICATION_MODAL);
+        window.initOwner(primaryStage);
+
+        window.setScene(new Scene(new StackPane(node)));
         window.sizeToScene();
         window.show();
 

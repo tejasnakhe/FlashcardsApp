@@ -18,7 +18,7 @@ public class FlashcardApplication extends Application {
         FlashcardView view = new FlashcardView(viewModel);
 
         primaryStage.setTitle("Flashcard");
-        primaryStage.setScene(new Scene(view.initializeMainWindow(primaryStage), 400, 300));
+        primaryStage.setScene(new Scene(view.initializeMainWindow(primaryStage), 400, 350));
         primaryStage.sizeToScene();
         primaryStage.show();
     }
