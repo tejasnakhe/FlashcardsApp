@@ -101,6 +101,25 @@ public class FlashcardDAO {
         return card;
     }
 
+    protected List<String> getDeckList() {
+        ResultSet jdbcrs;
+        List<String> card = new java.util.ArrayList<>(List.of());
+
+        try {
+            Statement stmt = jdbcconn.createStatement();
+            jdbcrs = stmt.executeQuery("select distinct Deck from Card");
+
+            while (jdbcrs.next()) {
+                card.add(jdbcrs.getString("Deck"));
+                commitAction();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+
+        return card;
+    }
+
     protected void editCard(String oldfront, String newfront, String back)
             throws SQLException {
         String updateSQL = "Update Card set Front = ?, Back = ? where Front = ?";

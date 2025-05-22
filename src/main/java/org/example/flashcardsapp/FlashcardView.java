@@ -59,6 +59,8 @@ public class FlashcardView {
     }
 
     private void createNewCardWindow(Stage primaryStage, Button createNewButton) {
+        ObservableList<String> deckList = FXCollections.observableArrayList(viewModel.getDeckList());
+
         Button acceptButton = createButton("Accept", 75, 25);
         Button cancelButton = createButton("Cancel", 75, 25);
 
@@ -69,16 +71,15 @@ public class FlashcardView {
         Label cardBack = new Label("Card Back");
         TextField cardBackText = new TextField();
         Label deckListLabel = new Label("Deck");
-        ComboBox<String> deckList = new ComboBox<>();
-        deckList.setValue("All");
-        deckList.getItems().addAll("All", "Create New...");
+        ComboBox<String> deckListMenu = new ComboBox<>(deckList);
+        deckListMenu.getItems().add( "Create New...");
 
-        deckList.setOnAction(event -> {
-            String selectedItem = deckList.getValue();
+        deckListMenu.setOnAction(event -> {
+            String selectedItem = deckListMenu.getValue();
 
             // If "Add new item..." is selected, open a custom dialog
             if ("Create New...".equals(selectedItem)) {
-                createNewDeckWindow(primaryStage, deckList);
+                createNewDeckWindow(primaryStage, deckListMenu);
             }
         });
 
@@ -87,7 +88,7 @@ public class FlashcardView {
         grid.add(cardBack, 0, 3);
         grid.add(cardBackText, 1, 3);
         grid.add(deckListLabel, 0, 4);
-        grid.add(deckList, 1, 4);
+        grid.add(deckListMenu, 1, 4);
         grid.add(acceptButton, 1, 5);
         grid.add(cancelButton, 2, 5);
 
@@ -96,7 +97,7 @@ public class FlashcardView {
             acceptButton.setOnAction(_ -> {
                 try {
                     if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
-                        viewModel.createNewCard(cardFrontText.getText(), cardBackText.getText(), deckList.getValue());
+                        viewModel.createNewCard(cardFrontText.getText(), cardBackText.getText(), deckListMenu.getValue());
                         cardFrontText.clear();
                         cardBackText.clear();
                         viewModel.commitAction();

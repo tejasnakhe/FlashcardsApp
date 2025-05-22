@@ -37,6 +37,10 @@ public class FlashcardViewModel {
     protected List<Flashcard> getReviewableCardInfo() {
         return dao.getReviewableCardInfo();
     }
+    
+    protected List<String> getDeckList() {
+        return dao.getDeckList();
+    }
 
     protected void commitAction() throws SQLException {
         dao.commitAction();
