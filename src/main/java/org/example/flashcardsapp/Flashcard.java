@@ -5,15 +5,17 @@ import java.time.LocalDate;
 public class Flashcard {
     private String front;
     private String back;
+    private String deck;
     int lastReviewInterval;
     double stability;
     double difficulty;
 
     LocalDate nextReviewDate;
 
-    public Flashcard(String front, String back) {
+    public Flashcard(String front, String back, String deck) {
         this.front = front;
         this.back = back;
+        this.deck = deck;
         this.lastReviewInterval = 1;
         this.stability = 2.5;
         this.difficulty = 2.5;
@@ -34,6 +36,14 @@ public class Flashcard {
 
     public void setBack(String back) {
         this.back = back;
+    }
+
+    public String getDeck() {
+        return deck;
+    }
+
+    public void setDeck(String deck) {
+        this.deck = deck;
     }
 
     public static void updateFlashcard(Flashcard card, int recallQuality) {

@@ -46,7 +46,7 @@ public class FlashcardDAO {
             jdbcrs = stmt.executeQuery("select * from Card where IsReviewable != 0");
 
             while (jdbcrs.next()) {
-                card.add(new Flashcard(jdbcrs.getString("Front"), jdbcrs.getString("Back")));
+                card.add(new Flashcard(jdbcrs.getString("Front"), jdbcrs.getString("Back"), jdbcrs.getString("Deck")));
                 commitAction();
             }
         } catch (SQLException e) {
@@ -91,7 +91,7 @@ public class FlashcardDAO {
             jdbcrs = stmt.executeQuery("select * from Card");
 
             while (jdbcrs.next()) {
-                card.add(new Flashcard(jdbcrs.getString("Front"), jdbcrs.getString("Back")));
+                card.add(new Flashcard(jdbcrs.getString("Front"), jdbcrs.getString("Back"), jdbcrs.getString("Deck")));
                 commitAction();
             }
         } catch (SQLException e) {
@@ -120,16 +120,17 @@ public class FlashcardDAO {
         return card;
     }
 
-    protected void editCard(String oldfront, String newfront, String back)
+    protected void editCard(String oldfront, String newfront, String back, String deck)
             throws SQLException {
-        String updateSQL = "Update Card set Front = ?, Back = ? where Front = ?";
+        String updateSQL = "Update Card set Front = ?, Back = ?, Deck = ? where Front = ?";
         PreparedStatement jdbcprepstmt = null;
 
         try {
             jdbcprepstmt = jdbcconn.prepareStatement(updateSQL);
             jdbcprepstmt.setString(1, newfront);
             jdbcprepstmt.setString(2, back);
-            jdbcprepstmt.setString(3, oldfront);
+            jdbcprepstmt.setString(3, deck);
+            jdbcprepstmt.setString(4, oldfront);
 
             jdbcprepstmt.executeUpdate();
         } finally {

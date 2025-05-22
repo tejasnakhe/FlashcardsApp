@@ -44,8 +44,8 @@ public class FlashcardView {
         card.setStyle("-fx-background-color: #eeeeee; " +
                 "-fx-padding: 15px; " +
                 "-fx-border-color: #cccccc; " +
-                "-fx-border-radius: 10px; " +
-                "-fx-background-radius: 10px;");
+                "-fx-border-radius: 15px; " +
+                "-fx-background-radius: 15px;");
 //        card.setStyle("-fx-background-color: lightgray; -fx-padding: 10px; -fx-border-radius: 5px; -fx-border-color: black;");
         if (!updateReviewableCards().isBlank() && !Objects.equals(updateReviewableCards(), "0")) {
             card.setOnMouseClicked(_ -> reviewWindow(primaryStage));
@@ -61,9 +61,6 @@ public class FlashcardView {
     private void createNewCardWindow(Stage primaryStage, Button createNewButton) {
         ObservableList<String> deckList = FXCollections.observableArrayList(viewModel.getDeckList());
 
-        Button acceptButton = createButton("Accept", 75, 25);
-        Button cancelButton = createButton("Cancel", 75, 25);
-
         GridPane grid = createGrid();
 
         Label cardFront = new Label("Card Front");
@@ -72,7 +69,7 @@ public class FlashcardView {
         TextField cardBackText = new TextField();
         Label deckListLabel = new Label("Deck");
         ComboBox<String> deckListMenu = new ComboBox<>(deckList);
-        deckListMenu.getItems().add( "Create New...");
+        deckListMenu.getItems().add("Create New...");
 
         deckListMenu.setOnAction(event -> {
             String selectedItem = deckListMenu.getValue();
@@ -82,6 +79,9 @@ public class FlashcardView {
                 createNewDeckWindow(primaryStage, deckListMenu);
             }
         });
+
+        Button acceptButton = createButton("Accept", 75, 25);
+        Button cancelButton = createButton("Cancel", 75, 25);
 
         grid.add(cardFront, 0, 1);
         grid.add(cardFrontText, 1, 1);
@@ -146,7 +146,7 @@ public class FlashcardView {
             }
             window.close();
         });
-        cancelButton.setOnAction(_-> {
+        cancelButton.setOnAction(_ -> {
             window.close();
         });
     }
@@ -221,16 +221,27 @@ public class FlashcardView {
     // Edit window where changes are made
     private void editWindow(HBox editcard, Flashcard flashcard) {
         Stage primaryStage = (Stage) editcard.getScene().getWindow();
+        ObservableList<String> deckList = FXCollections.observableArrayList(viewModel.getDeckList());
 
-        GridPane grid = new GridPane();
-        grid.setPadding(new Insets(10, 10, 10, 10));
-        grid.setHgap(8);
-        grid.setVgap(10);
+        GridPane grid = createGrid();
 
         Label cardFront = new Label("Card Front");
         TextField cardFrontText = new TextField(flashcard.getFront());
         Label cardBack = new Label("Card Back");
         TextField cardBackText = new TextField(flashcard.getBack());
+        Label deckListLabel = new Label("Deck");
+        ComboBox<String> deckListMenu = new ComboBox<>(deckList);
+        deckListMenu.setValue(flashcard.getDeck());
+        deckListMenu.getItems().add("Create New...");
+
+        deckListMenu.setOnAction(event -> {
+            String selectedItem = deckListMenu.getValue();
+
+            // If "Add new item..." is selected, open a custom dialog
+            if ("Create New...".equals(selectedItem)) {
+                createNewDeckWindow(primaryStage, deckListMenu);
+            }
+        });
 
         Button acceptButton = createButton("Accept", 75, 25);
         Button cancelButton = createButton("Cancel", 75, 25);
@@ -239,15 +250,17 @@ public class FlashcardView {
         grid.add(cardFrontText, 1, 1);
         grid.add(cardBack, 0, 3);
         grid.add(cardBackText, 1, 3);
-        grid.add(acceptButton, 1, 4);
-        grid.add(cancelButton, 2, 4);
+        grid.add(deckListLabel, 0, 4);
+        grid.add(deckListMenu, 1, 4);
+        grid.add(acceptButton, 1, 5);
+        grid.add(cancelButton, 2, 5);
 
-        Stage window = createWindow(primaryStage, "Edit Card", grid, 350, 140);
+        Stage window = createWindow(primaryStage, "Edit Card", grid);
 
         acceptButton.setOnAction(_ -> {
             try {
                 if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
-                    viewModel.editCard(flashcard.getFront(), cardFrontText.getText(), cardBackText.getText());
+                    viewModel.editCard(flashcard.getFront(), cardFrontText.getText(), cardBackText.getText(), deckListMenu.getValue());
                     flashcard.setFront(cardFrontText.getText());
                     flashcard.setBack(cardBackText.getText());
                     viewModel.commitAction();

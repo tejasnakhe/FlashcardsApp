@@ -26,8 +26,8 @@ public class FlashcardViewModel {
         return dao.getAvailableCards();
     }
 
-    protected void editCard(String oldfront, String newfront, String back) throws SQLException {
-        dao.editCard(oldfront, newfront, back);
+    protected void editCard(String oldfront, String newfront, String back, String deck) throws SQLException {
+        dao.editCard(oldfront, newfront, back, deck);
     }
 
     protected void deleteCard(String front) throws SQLException {
@@ -37,7 +37,7 @@ public class FlashcardViewModel {
     protected List<Flashcard> getReviewableCardInfo() {
         return dao.getReviewableCardInfo();
     }
-    
+
     protected List<String> getDeckList() {
         return dao.getDeckList();
     }
