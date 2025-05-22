@@ -62,29 +62,41 @@ public class FlashcardView {
         Button acceptButton = createButton("Accept", 75, 25);
         Button cancelButton = createButton("Cancel", 75, 25);
 
-        GridPane grid = new GridPane();
-        grid.setPadding(new Insets(10, 10, 10, 10));
-        grid.setHgap(8);
-        grid.setVgap(10);
+        GridPane grid = createGrid();
 
         Label cardFront = new Label("Card Front");
         TextField cardFrontText = new TextField();
         Label cardBack = new Label("Card Back");
         TextField cardBackText = new TextField();
+        Label deckListLabel = new Label("Deck");
+        ComboBox<String> deckList = new ComboBox<>();
+        deckList.setValue("All");
+        deckList.getItems().addAll("All", "Create New...");
+
+        deckList.setOnAction(event -> {
+            String selectedItem = deckList.getValue();
+
+            // If "Add new item..." is selected, open a custom dialog
+            if ("Create New...".equals(selectedItem)) {
+                createNewDeckWindow(primaryStage, deckList);
+            }
+        });
 
         grid.add(cardFront, 0, 1);
         grid.add(cardFrontText, 1, 1);
         grid.add(cardBack, 0, 3);
         grid.add(cardBackText, 1, 3);
-        grid.add(acceptButton, 1, 4);
-        grid.add(cancelButton, 2, 4);
+        grid.add(deckListLabel, 0, 4);
+        grid.add(deckList, 1, 4);
+        grid.add(acceptButton, 1, 5);
+        grid.add(cancelButton, 2, 5);
 
         createNewButton.setOnAction(_ -> {
-            Stage window = createWindow(primaryStage, "New Card", grid, 350, 140);
+            Stage window = createWindow(primaryStage, "New Card", grid);
             acceptButton.setOnAction(_ -> {
                 try {
                     if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
-                        viewModel.createNewCard(cardFrontText.getText(), cardBackText.getText());
+                        viewModel.createNewCard(cardFrontText.getText(), cardBackText.getText(), deckList.getValue());
                         cardFrontText.clear();
                         cardBackText.clear();
                         viewModel.commitAction();
@@ -105,6 +117,36 @@ public class FlashcardView {
                 }
                 window.close();
             });
+        });
+    }
+
+    private void createNewDeckWindow(Stage primaryStage, ComboBox<String> deckList) {
+        GridPane grid = createGrid();
+
+        Button acceptButton = createButton("Accept", 75, 25);
+        Button cancelButton = createButton("Cancel", 75, 25);
+
+        Label deckName = new Label("Deck Name:");
+        TextField deckNameText = new TextField();
+        deckNameText.setPromptText("Type new item here");
+
+        grid.add(deckName, 0, 1);
+        grid.add(deckNameText, 1, 1);
+        grid.add(acceptButton, 1, 3);
+        grid.add(cancelButton, 2, 3);
+
+        Stage window = createWindow(primaryStage, "Create New Deck", grid);
+
+        acceptButton.setOnAction(_ -> {
+            String newDeck = deckNameText.getText().trim();
+            if (!newDeck.isEmpty() && !deckList.getItems().contains(newDeck)) {
+                deckList.getItems().add(deckList.getItems().size() - 1, newDeck); // Add before "Add new item..."
+                deckList.setValue(newDeck); // Select newly added item
+            }
+            window.close();
+        });
+        cancelButton.setOnAction(_-> {
+            window.close();
         });
     }
 
@@ -381,14 +423,14 @@ public class FlashcardView {
         alert.showAndWait(); // Shows the error window
     }
 
-    public Button createButton(String displayText, double width, double height) {
+    private Button createButton(String displayText, double width, double height) {
         Button button = new Button(displayText);
         button.setPrefSize(width, height);
 
         return button;
     }
 
-    public VBox createVBox() {
+    private VBox createVBox() {
         VBox vbox = new VBox(15);
         vbox.setPadding(new Insets(25, 25, 25, 25));
         vbox.setAlignment(Pos.BOTTOM_CENTER);
@@ -396,7 +438,16 @@ public class FlashcardView {
         return vbox;
     }
 
-    public Stage createWindow(Stage primaryStage, String windowname, Node node, int prefWidth, int prefHeight) {
+    private GridPane createGrid() {
+        GridPane grid = new GridPane();
+        grid.setPadding(new Insets(10, 10, 10, 10));
+        grid.setHgap(8);
+        grid.setVgap(10);
+
+        return grid;
+    }
+
+    private Stage createWindow(Stage primaryStage, String windowname, Node node, int prefWidth, int prefHeight) {
         Stage window = new Stage();
         window.setTitle(windowname);
         window.initModality(Modality.APPLICATION_MODAL);
@@ -409,7 +460,7 @@ public class FlashcardView {
         return window;
     }
 
-    public Stage createWindow(Stage primaryStage, String windowname, Node node) {
+    private Stage createWindow(Stage primaryStage, String windowname, Node node) {
         Stage window = new Stage();
         window.setTitle(windowname);
         window.initModality(Modality.APPLICATION_MODAL);
@@ -422,7 +473,7 @@ public class FlashcardView {
         return window;
     }
 
-    public Region createRegion() {
+    private Region createRegion() {
         Region region = new Region();
         region.setPrefHeight(Region.USE_COMPUTED_SIZE);
         VBox.setVgrow(region, Priority.ALWAYS);

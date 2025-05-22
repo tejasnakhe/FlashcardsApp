@@ -16,9 +16,9 @@ public class FlashcardDAO {
             stmt.close();
     }
 
-    protected void createCard(String front, String back)
+    protected void createCard(String front, String back, String deck)
             throws SQLException {
-        String insertSQL = "Insert into Card values (?,?,1,?,?)";
+        String insertSQL = "Insert into Card values (?,?,?,1,?,?)";
         PreparedStatement jdbcprepstmt = null;
         Timestamp timestamp = new Timestamp(new Date().getTime());
 
@@ -27,8 +27,9 @@ public class FlashcardDAO {
 
             jdbcprepstmt.setString(1, front);
             jdbcprepstmt.setString(2, back);
-            jdbcprepstmt.setTimestamp(3, timestamp);
+            jdbcprepstmt.setString(3, deck);
             jdbcprepstmt.setTimestamp(4, timestamp);
+            jdbcprepstmt.setTimestamp(5, timestamp);
 
             jdbcprepstmt.executeUpdate();
         } finally {
