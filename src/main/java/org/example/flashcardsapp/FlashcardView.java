@@ -32,7 +32,7 @@ public class FlashcardView {
 
     public VBox initializeMainWindow(Stage primaryStage) {
         Button createNewCard = createButton("Create New Card", 300, 30);
-        createNewCardWindow(primaryStage, createNewCard);
+        createNewCard.setOnAction(_ -> createNewCardWindow(primaryStage));
 
         Button cardManagement = createButton("Manage Cards", 300, 30);
         cardManagementWindow(primaryStage, cardManagement);
@@ -58,7 +58,7 @@ public class FlashcardView {
         return vbox;
     }
 
-    private void createNewCardWindow(Stage primaryStage, Button createNewButton) {
+    private void createNewCardWindow(Stage primaryStage) {
         ObservableList<String> deckList = FXCollections.observableArrayList(viewModel.getDeckList());
 
         GridPane grid = createGrid();
@@ -67,15 +67,13 @@ public class FlashcardView {
         TextField cardFrontText = new TextField();
         Label cardBack = new Label("Card Back");
         TextField cardBackText = new TextField();
+
         Label deckListLabel = new Label("Deck");
         ComboBox<String> deckListMenu = new ComboBox<>(deckList);
+        deckListMenu.setValue("All");
         deckListMenu.getItems().add("Create New...");
-
-        deckListMenu.setOnAction(event -> {
-            String selectedItem = deckListMenu.getValue();
-
-            // If "Add new item..." is selected, open a custom dialog
-            if ("Create New...".equals(selectedItem)) {
+        deckListMenu.setOnAction(_ -> {
+            if ("Create New...".equals(deckListMenu.getValue())) {
                 createNewDeckWindow(primaryStage, deckListMenu);
             }
         });
@@ -92,33 +90,26 @@ public class FlashcardView {
         grid.add(acceptButton, 1, 5);
         grid.add(cancelButton, 2, 5);
 
-        createNewButton.setOnAction(_ -> {
-            Stage window = createWindow(primaryStage, "New Card", grid);
-            acceptButton.setOnAction(_ -> {
-                try {
-                    if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
-                        viewModel.createNewCard(cardFrontText.getText(), cardBackText.getText(), deckListMenu.getValue());
-                        cardFrontText.clear();
-                        cardBackText.clear();
-                        viewModel.commitAction();
-                    }
-                    updateReviewableCards();
-                    card.setOnMouseClicked(_ -> reviewWindow(primaryStage));
-                    refreshList();
-                } catch (SQLException e) {
-                    showErrorDialog("Card with same title already exists");
+        Stage window = createWindow(primaryStage, "New Card", grid);
+
+        acceptButton.setOnAction(_ -> {
+            try {
+                if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
+                    viewModel.createNewCard(cardFrontText.getText(), cardBackText.getText(), deckListMenu.getValue());
+                    cardFrontText.clear();
+                    cardBackText.clear();
+                    viewModel.commitAction();
                 }
-                window.close();
-            });
-            cancelButton.setOnAction(_ -> {
-                try {
-                    viewModel.rollbackAction();
-                } catch (SQLException e) {
-                    throw new RuntimeException(e);
-                }
-                window.close();
-            });
+                updateReviewableCards();
+                card.setOnMouseClicked(_ -> reviewWindow(primaryStage));
+                refreshList();
+            } catch (SQLException e) {
+                showErrorDialog("Card with same title already exists");
+            }
+            window.close();
         });
+
+        cancelButton.setOnAction(_ -> window.close());
     }
 
     private void createNewDeckWindow(Stage primaryStage, ComboBox<String> deckList) {
@@ -146,9 +137,7 @@ public class FlashcardView {
             }
             window.close();
         });
-        cancelButton.setOnAction(_ -> {
-            window.close();
-        });
+        cancelButton.setOnAction(_ -> window.close());
     }
 
     private void cardManagementWindow(Stage primaryStage, Button manageButton) {
@@ -229,16 +218,13 @@ public class FlashcardView {
         TextField cardFrontText = new TextField(flashcard.getFront());
         Label cardBack = new Label("Card Back");
         TextField cardBackText = new TextField(flashcard.getBack());
+
         Label deckListLabel = new Label("Deck");
         ComboBox<String> deckListMenu = new ComboBox<>(deckList);
         deckListMenu.setValue(flashcard.getDeck());
         deckListMenu.getItems().add("Create New...");
-
-        deckListMenu.setOnAction(event -> {
-            String selectedItem = deckListMenu.getValue();
-
-            // If "Add new item..." is selected, open a custom dialog
-            if ("Create New...".equals(selectedItem)) {
+        deckListMenu.setOnAction(_ -> {
+            if ("Create New...".equals(deckListMenu.getValue())) {
                 createNewDeckWindow(primaryStage, deckListMenu);
             }
         });
@@ -272,14 +258,7 @@ public class FlashcardView {
             refreshList(); // Update the UI after closing edit window
         });
 
-        cancelButton.setOnAction(_ -> {
-            try {
-                viewModel.rollbackAction();
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
-            window.close();
-        });
+        cancelButton.setOnAction(_ -> window.close());
     }
 
     // Refresh the list after edits
