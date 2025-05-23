@@ -160,4 +160,17 @@ public class FlashcardDAO {
     protected void rollbackAction() throws SQLException {
         jdbcconn.rollback();
     }
+
+    protected void resetReviewStatus(Boolean toggle) {
+        try {
+            Statement stmt = jdbcconn.createStatement();
+            if(toggle == true) {
+                stmt.executeUpdate("update Card set isReviewable = 0");
+            } else {
+                stmt.executeUpdate("update Card set isReviewable = 1");
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
 }

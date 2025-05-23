@@ -51,9 +51,20 @@ public class FlashcardView {
             card.setOnMouseClicked(_ -> reviewWindow(primaryStage));
         }
 
+        Button reset = createButton("Reset", 300, 30);
+        reset.setOnAction(_ -> {
+            try {
+                viewModel.resetReviewStatus(!Objects.equals(updateReviewableCards(), "0") && !updateReviewableCards().isBlank());
+                viewModel.commitAction();
+                updateReviewableCards();
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
         Region spacer = createRegion();
         VBox vbox = createVBox();
-        vbox.getChildren().addAll(card, spacer, createNewCard, cardManagement, exitProgram);
+        vbox.getChildren().addAll(card, spacer, createNewCard, cardManagement, reset, exitProgram);
 
         return vbox;
     }
@@ -70,7 +81,7 @@ public class FlashcardView {
 
         Label deckListLabel = new Label("Deck");
         ComboBox<String> deckListMenu = new ComboBox<>(deckList);
-        deckListMenu.setValue("All");
+        deckListMenu.setValue("Default");
         deckListMenu.getItems().add("Create New...");
         deckListMenu.setOnAction(_ -> {
             if ("Create New...".equals(deckListMenu.getValue())) {

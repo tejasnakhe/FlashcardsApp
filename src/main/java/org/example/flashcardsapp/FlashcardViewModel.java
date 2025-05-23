@@ -49,4 +49,8 @@ public class FlashcardViewModel {
     protected void rollbackAction() throws SQLException {
         dao.rollbackAction();
     }
+
+    protected void resetReviewStatus(Boolean toggle) throws SQLException {
+        dao.resetReviewStatus(toggle);
+    }
 }
