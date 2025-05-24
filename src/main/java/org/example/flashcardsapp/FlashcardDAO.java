@@ -37,32 +37,43 @@ public class FlashcardDAO {
         }
     }
 
-    protected List<Flashcard> getReviewableCardInfo() {
+    protected List<Flashcard> getReviewableCardInfo(String deckname) throws SQLException {
+        String reviewableSQL = "select * from Card where IsReviewable != 0 and deck = ?";
+        PreparedStatement jdbcprepstmt = null;
         ResultSet jdbcrs;
         List<Flashcard> card = new java.util.ArrayList<>(List.of());
 
         try {
-            Statement stmt = jdbcconn.createStatement();
-            jdbcrs = stmt.executeQuery("select * from Card where IsReviewable != 0");
+            jdbcprepstmt = jdbcconn.prepareStatement(reviewableSQL);
+            jdbcprepstmt.setString(1, deckname);
 
+            jdbcrs = jdbcprepstmt.executeQuery();
             while (jdbcrs.next()) {
                 card.add(new Flashcard(jdbcrs.getString("Front"), jdbcrs.getString("Back"), jdbcrs.getString("Deck")));
                 commitAction();
             }
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
+        } finally {
+            closePrepStmt(jdbcprepstmt);
         }
-
         return card;
     }
 
-    protected String getTotalReviewableCards() throws SQLException {
-        Statement stmt = jdbcconn.createStatement();
-        ResultSet jdbcrs = stmt.executeQuery("Select SUM(IsReviewable) as TotalReviewable from Card");
+    protected String getTotalReviewableCards(String deckname) throws SQLException {
+        String reviewableSQL = "Select SUM(IsReviewable) as TotalReviewable from Card where deck = ?";
+        PreparedStatement jdbcprepstmt = null;
+        ResultSet jdbcrs;
         String result = "0";
 
-        if (jdbcrs.next()) {
-            result = jdbcrs.getString("TotalReviewable");
+        try {
+            jdbcprepstmt = jdbcconn.prepareStatement(reviewableSQL);
+            jdbcprepstmt.setString(1, deckname);
+
+            jdbcrs = jdbcprepstmt.executeQuery();
+            if (jdbcrs.next()) {
+                result = jdbcrs.getString("TotalReviewable");
+            }
+        } finally {
+            closePrepStmt(jdbcprepstmt);
         }
         return result;
     }
@@ -164,7 +175,7 @@ public class FlashcardDAO {
     protected void resetReviewStatus(Boolean toggle) {
         try {
             Statement stmt = jdbcconn.createStatement();
-            if(toggle == true) {
+            if (toggle == true) {
                 stmt.executeUpdate("update Card set isReviewable = 0");
             } else {
                 stmt.executeUpdate("update Card set isReviewable = 1");

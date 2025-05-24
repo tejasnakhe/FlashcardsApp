@@ -47,16 +47,22 @@ public class FlashcardView {
                 "-fx-border-radius: 15px; " +
                 "-fx-background-radius: 15px;");
 //        card.setStyle("-fx-background-color: lightgray; -fx-padding: 10px; -fx-border-radius: 5px; -fx-border-color: black;");
-        if (!updateReviewableCards().isBlank() && !Objects.equals(updateReviewableCards(), "0")) {
-            card.setOnMouseClicked(_ -> reviewWindow(primaryStage));
+        if (!updateReviewableCards("Default").isBlank() && !Objects.equals(updateReviewableCards("Default"), "0")) {
+            card.setOnMouseClicked(_ -> {
+                try {
+                    reviewWindow(primaryStage, "Default");
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
+            });
         }
 
         Button reset = createButton("Reset", 300, 30);
         reset.setOnAction(_ -> {
             try {
-                viewModel.resetReviewStatus(!Objects.equals(updateReviewableCards(), "0") && !updateReviewableCards().isBlank());
+                viewModel.resetReviewStatus(!Objects.equals(updateReviewableCards("Default"), "0") && !updateReviewableCards("Default").isBlank());
                 viewModel.commitAction();
-                updateReviewableCards();
+                updateReviewableCards("Default");
             } catch (SQLException e) {
                 throw new RuntimeException(e);
             }
@@ -111,8 +117,14 @@ public class FlashcardView {
                     cardBackText.clear();
                     viewModel.commitAction();
                 }
-                updateReviewableCards();
-                card.setOnMouseClicked(_ -> reviewWindow(primaryStage));
+                updateReviewableCards("Default");
+                card.setOnMouseClicked(_ -> {
+                    try {
+                        reviewWindow(primaryStage, "Default");
+                    } catch (SQLException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
                 refreshList();
             } catch (SQLException e) {
                 showErrorDialog("Card with same title already exists");
@@ -202,7 +214,7 @@ public class FlashcardView {
         removeButton.setOnAction(_ -> {
             try {
                 viewModel.deleteCard(observableCard.getFront());
-                updateReviewableCards();
+                updateReviewableCards("Default");
             } catch (SQLException e) {
                 throw new RuntimeException(e);
             }
@@ -277,8 +289,8 @@ public class FlashcardView {
         availableCards.setAll(viewModel.getAvailableCards()); // Updates the ObservableList
     }
 
-    private void reviewWindow(Stage primaryStage) {
-        reviewableCards = viewModel.getReviewableCardInfo();
+    private void reviewWindow(Stage primaryStage, String deckname) throws SQLException {
+        reviewableCards = viewModel.getReviewableCardInfo(deckname);
         List<Button> buttonList = new ArrayList<>();
 
         Label Question = new Label("");
@@ -366,11 +378,11 @@ public class FlashcardView {
         });
 
         exitButton.setOnAction(_ -> {
-                    if (updateReviewableCards().isBlank() || Objects.equals(updateReviewableCards(), "0")) {
+                    if (updateReviewableCards("Default").isBlank() || Objects.equals(updateReviewableCards("Default"), "0")) {
                         card.setOnMouseClicked(_ -> {
                         });
                     }
-                    updateReviewableCards();
+                    updateReviewableCards("Default");
                     currentCard = 0;
                     window.close();
                 }
@@ -388,16 +400,16 @@ public class FlashcardView {
         }
     }
 
-    protected String updateReviewableCards() {
+    protected String updateReviewableCards(String deckname) {
         try {
-            String result = viewModel.getTotalReviewableCards();
+            String result = viewModel.getTotalReviewableCards(deckname);
 
             if (Objects.equals(result, "0") || result == null) {
                 card.setLeft(null);
                 card.setRight(null);
                 card.setCenter(new Text("No Cards to Review"));
             } else {
-                card.setLeft(new Text("All"));
+                card.setLeft(new Text(deckname));
                 card.setRight(new Text(result));
                 card.setCenter(null);
             }
