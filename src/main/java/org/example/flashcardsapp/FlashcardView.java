@@ -24,6 +24,7 @@ public class FlashcardView {
     private final FlashcardViewModel viewModel;
     private List<Flashcard> reviewableCards;
     private ObservableList<Flashcard> availableCards;
+    private ObservableList<String> deckList;
     private int currentCard = 0;
 
     public FlashcardView(FlashcardViewModel viewModel) {
@@ -31,6 +32,9 @@ public class FlashcardView {
     }
 
     public VBox initializeMainWindow(Stage primaryStage) {
+        deckList = FXCollections.observableArrayList(viewModel.getDeckList());
+        VBox vbox = createVBox();
+
         Button createNewCard = createButton("Create New Card", 300, 30);
         createNewCard.setOnAction(_ -> createNewCardWindow(primaryStage));
 
@@ -40,44 +44,46 @@ public class FlashcardView {
         Button exitProgram = createButton("Exit", 300, 30);
         exitProgram.setOnAction(_ -> primaryStage.close());
 
-        card = new BorderPane();
-        card.setStyle("-fx-background-color: #eeeeee; " +
-                "-fx-padding: 15px; " +
-                "-fx-border-color: #cccccc; " +
-                "-fx-border-radius: 15px; " +
-                "-fx-background-radius: 15px;");
-//        card.setStyle("-fx-background-color: lightgray; -fx-padding: 10px; -fx-border-radius: 5px; -fx-border-color: black;");
-        if (!updateReviewableCards("Default").isBlank() && !Objects.equals(updateReviewableCards("Default"), "0")) {
-            card.setOnMouseClicked(_ -> {
-                try {
-                    reviewWindow(primaryStage, "Default");
-                } catch (SQLException e) {
-                    throw new RuntimeException(e);
-                }
-            });
+        for(String deck : deckList) {
+            card = new BorderPane();
+            card.setStyle("-fx-background-color: #eeeeee; " +
+                    "-fx-padding: 15px; " +
+                    "-fx-border-color: #cccccc; " +
+                    "-fx-border-radius: 15px; " +
+                    "-fx-background-radius: 15px;");
+            if (!updateReviewableCards(deck).isBlank() && !Objects.equals(updateReviewableCards(deck), "0")) {
+                card.setOnMouseClicked(_ -> {
+                    try {
+                        reviewWindow(primaryStage, deck);
+                    } catch (SQLException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
+            }
+
+            vbox.getChildren().add(card);
         }
 
         Button reset = createButton("Reset", 300, 30);
         reset.setOnAction(_ -> {
             try {
-                viewModel.resetReviewStatus(!Objects.equals(updateReviewableCards("Default"), "0") && !updateReviewableCards("Default").isBlank());
-                viewModel.commitAction();
-                updateReviewableCards("Default");
+                for(String deck : deckList) {
+                    viewModel.resetReviewStatus(!Objects.equals(updateReviewableCards(deck), "0") && !updateReviewableCards(deck).isBlank(), deck);
+                    viewModel.commitAction();
+                    updateReviewableCards(deck);
+                }
             } catch (SQLException e) {
                 throw new RuntimeException(e);
             }
         });
 
         Region spacer = createRegion();
-        VBox vbox = createVBox();
-        vbox.getChildren().addAll(card, spacer, createNewCard, cardManagement, reset, exitProgram);
+        vbox.getChildren().addAll(spacer, createNewCard, cardManagement, reset, exitProgram);
 
         return vbox;
     }
 
     private void createNewCardWindow(Stage primaryStage) {
-        ObservableList<String> deckList = FXCollections.observableArrayList(viewModel.getDeckList());
-
         GridPane grid = createGrid();
 
         Label cardFront = new Label("Card Front");
@@ -378,11 +384,11 @@ public class FlashcardView {
         });
 
         exitButton.setOnAction(_ -> {
-                    if (updateReviewableCards("Default").isBlank() || Objects.equals(updateReviewableCards("Default"), "0")) {
+                    if (updateReviewableCards(deckname).isBlank() || Objects.equals(updateReviewableCards(deckname), "0")) {
                         card.setOnMouseClicked(_ -> {
                         });
                     }
-                    updateReviewableCards("Default");
+                    updateReviewableCards(deckname);
                     currentCard = 0;
                     window.close();
                 }

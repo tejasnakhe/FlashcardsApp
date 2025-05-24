@@ -172,16 +172,20 @@ public class FlashcardDAO {
         jdbcconn.rollback();
     }
 
-    protected void resetReviewStatus(Boolean toggle) {
+    protected void resetReviewStatus(Boolean toggle, String deckname) throws SQLException{
+        String reviewableSQL = "Select SUM(IsReviewable) as TotalReviewable from Card where deck = ?";
+        PreparedStatement jdbcprepstmt = null;
         try {
-            Statement stmt = jdbcconn.createStatement();
             if (toggle == true) {
-                stmt.executeUpdate("update Card set isReviewable = 0");
+                jdbcprepstmt = jdbcconn.prepareStatement("update Card set isReviewable = 0 where deck = ?");
+                jdbcprepstmt.setString(1, deckname);
             } else {
-                stmt.executeUpdate("update Card set isReviewable = 1");
+                jdbcprepstmt = jdbcconn.prepareStatement("update Card set isReviewable = 1 where deck = ?");
+                jdbcprepstmt.setString(1, deckname);
             }
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
+            jdbcprepstmt.executeUpdate();
+        } finally {
+            closePrepStmt(jdbcprepstmt);
         }
     }
 }

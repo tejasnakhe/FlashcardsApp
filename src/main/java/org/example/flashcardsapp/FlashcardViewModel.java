@@ -50,7 +50,7 @@ public class FlashcardViewModel {
         dao.rollbackAction();
     }
 
-    protected void resetReviewStatus(Boolean toggle) throws SQLException {
-        dao.resetReviewStatus(toggle);
+    protected void resetReviewStatus(Boolean toggle, String deckname) throws SQLException {
+        dao.resetReviewStatus(toggle, deckname);
     }
 }
