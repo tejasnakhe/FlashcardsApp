@@ -35,7 +35,7 @@ public class FlashcardView {
         deckList = FXCollections.observableArrayList(viewModel.getDeckList());
         VBox vbox = createVBox();
 
-        Button createNewCard = createButton("Create New Card", 300, 30);
+        Button createNewCard = createButton("Create New", 300, 30);
         createNewCard.setOnAction(_ -> createNewCardWindow(primaryStage));
 
         Button cardManagement = createButton("Manage Cards", 300, 30);
@@ -409,16 +409,8 @@ public class FlashcardView {
     protected String updateReviewableCards(String deckname) {
         try {
             String result = viewModel.getTotalReviewableCards(deckname);
-
-            if (Objects.equals(result, "0") || result == null) {
-                card.setLeft(null);
-                card.setRight(null);
-                card.setCenter(new Text("No Cards to Review"));
-            } else {
-                card.setLeft(new Text(deckname));
-                card.setRight(new Text(result));
-                card.setCenter(null);
-            }
+            card.setLeft(new Text(deckname));
+            card.setRight(new Text(result));
             return result;
         } catch (SQLException e) {
             throw new RuntimeException(e);
