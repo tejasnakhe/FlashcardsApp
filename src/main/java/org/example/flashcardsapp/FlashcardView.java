@@ -14,9 +14,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 
 import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 
 public class FlashcardView {
     private BorderPane card;
@@ -25,6 +23,7 @@ public class FlashcardView {
     private List<Flashcard> reviewableCards;
     private ObservableList<Flashcard> availableCards;
     private ObservableList<String> deckList;
+    private Map<String, BorderPane> cardMap;
     private int currentCard = 0;
 
     public FlashcardView(FlashcardViewModel viewModel) {
@@ -33,6 +32,7 @@ public class FlashcardView {
 
     public VBox initializeMainWindow(Stage primaryStage) {
         deckList = FXCollections.observableArrayList(viewModel.getDeckList());
+        cardMap = new HashMap<>();
         VBox vbox = createVBox();
 
         Button createNewCard = createButton("Create New", 300, 30);
@@ -44,13 +44,14 @@ public class FlashcardView {
         Button exitProgram = createButton("Exit", 300, 30);
         exitProgram.setOnAction(_ -> primaryStage.close());
 
-        for(String deck : deckList) {
+        for (String deck : deckList) {
             card = new BorderPane();
             card.setStyle("-fx-background-color: #eeeeee; " +
                     "-fx-padding: 15px; " +
                     "-fx-border-color: #cccccc; " +
                     "-fx-border-radius: 15px; " +
                     "-fx-background-radius: 15px;");
+
             if (!updateReviewableCards(deck).isBlank() && !Objects.equals(updateReviewableCards(deck), "0")) {
                 card.setOnMouseClicked(_ -> {
                     try {
@@ -62,12 +63,14 @@ public class FlashcardView {
             }
 
             vbox.getChildren().add(card);
+            cardMap.put(deck, card);
         }
 
         Button reset = createButton("Reset", 300, 30);
         reset.setOnAction(_ -> {
             try {
-                for(String deck : deckList) {
+                for (String deck : deckList) {
+                    card = cardMap.get(deck);
                     viewModel.resetReviewStatus(!Objects.equals(updateReviewableCards(deck), "0") && !updateReviewableCards(deck).isBlank(), deck);
                     viewModel.commitAction();
                     updateReviewableCards(deck);
@@ -297,6 +300,7 @@ public class FlashcardView {
 
     private void reviewWindow(Stage primaryStage, String deckname) throws SQLException {
         reviewableCards = viewModel.getReviewableCardInfo(deckname);
+        card = cardMap.get(deckname);
         List<Button> buttonList = new ArrayList<>();
 
         Label Question = new Label("");
@@ -384,15 +388,14 @@ public class FlashcardView {
         });
 
         exitButton.setOnAction(_ -> {
-                    if (updateReviewableCards(deckname).isBlank() || Objects.equals(updateReviewableCards(deckname), "0")) {
-                        card.setOnMouseClicked(_ -> {
-                        });
-                    }
-                    updateReviewableCards(deckname);
-                    currentCard = 0;
-                    window.close();
-                }
-        );
+            if (updateReviewableCards(deckname).isBlank() || Objects.equals(updateReviewableCards(deckname), "0")) {
+                card.setOnMouseClicked(_ -> {
+                });
+            }
+            updateReviewableCards(deckname);
+            currentCard = 0;
+            window.close();
+        });
     }
 
     protected void updateReviewLabel(List<Flashcard> reviewableCards, Label front, Label back) {
