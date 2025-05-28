@@ -222,7 +222,7 @@ public class FlashcardView {
         Button removeButton = createButton("Remove", 75, 25);
         removeButton.setOnAction(_ -> {
             try {
-                viewModel.deleteCard(observableCard.getFront());
+                viewModel.deleteCard(observableCard.getCardID());
                 updateReviewableCards("Default");
             } catch (SQLException e) {
                 throw new RuntimeException(e);
@@ -278,7 +278,7 @@ public class FlashcardView {
         acceptButton.setOnAction(_ -> {
             try {
                 if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
-                    viewModel.editCard(flashcard.getFront(), cardFrontText.getText(), cardBackText.getText(), deckListMenu.getValue());
+                    viewModel.editCard(cardFrontText.getText(), cardBackText.getText(), deckListMenu.getValue(), flashcard.getCardID());
                     flashcard.setFront(cardFrontText.getText());
                     flashcard.setBack(cardBackText.getText());
                     viewModel.commitAction();

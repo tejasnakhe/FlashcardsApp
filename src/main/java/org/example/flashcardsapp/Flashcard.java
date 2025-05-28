@@ -3,6 +3,7 @@ package org.example.flashcardsapp;
 import java.time.LocalDate;
 
 public class Flashcard {
+    private final String cardID;
     private String front;
     private String back;
     private String deck;
@@ -12,7 +13,8 @@ public class Flashcard {
 
     LocalDate nextReviewDate;
 
-    public Flashcard(String front, String back, String deck) {
+    public Flashcard(String cardID, String front, String back, String deck) {
+        this.cardID = cardID;
         this.front = front;
         this.back = back;
         this.deck = deck;
@@ -20,6 +22,10 @@ public class Flashcard {
         this.stability = 2.5;
         this.difficulty = 2.5;
         this.nextReviewDate = LocalDate.now();
+    }
+
+    public String getCardID() {
+        return cardID;
     }
 
     public String getFront() {

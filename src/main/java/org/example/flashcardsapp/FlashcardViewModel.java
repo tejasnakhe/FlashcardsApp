@@ -26,12 +26,12 @@ public class FlashcardViewModel {
         return dao.getAvailableCards();
     }
 
-    protected void editCard(String oldfront, String newfront, String back, String deck) throws SQLException {
-        dao.editCard(oldfront, newfront, back, deck);
+    protected void editCard(String front, String back, String deck, String cardid) throws SQLException {
+        dao.editCard(front, back, deck, cardid);
     }
 
-    protected void deleteCard(String front) throws SQLException {
-        dao.deleteCard(front);
+    protected void deleteCard(String cardid) throws SQLException {
+        dao.deleteCard(cardid);
     }
 
     protected List<Flashcard> getReviewableCardInfo(String deckname) throws SQLException {
