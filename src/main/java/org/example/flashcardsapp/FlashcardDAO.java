@@ -3,6 +3,7 @@ package org.example.flashcardsapp;
 import java.sql.*;
 import java.util.Date;
 import java.util.List;
+import java.util.UUID;
 
 public class FlashcardDAO {
     private final Connection jdbcconn;
@@ -16,20 +17,18 @@ public class FlashcardDAO {
             stmt.close();
     }
 
-    protected void createCard(String front, String back, String deck)
-            throws SQLException {
-        String insertSQL = "Insert into Card values (?,?,?,1,?,?)";
+    protected void createCard(String front, String back, String deck) throws SQLException {
+        String insertSQL = "INSERT INTO Cards VALUES (?, ?, ?, 1, ?)";
         PreparedStatement jdbcprepstmt = null;
-        Timestamp timestamp = new Timestamp(new Date().getTime());
 
         try {
-            jdbcprepstmt = jdbcconn.prepareStatement(insertSQL);
+            String id = "CD" + UUID.randomUUID().toString().replace("-", "");
 
-            jdbcprepstmt.setString(1, front);
-            jdbcprepstmt.setString(2, back);
-            jdbcprepstmt.setString(3, deck);
-            jdbcprepstmt.setTimestamp(4, timestamp);
-            jdbcprepstmt.setTimestamp(5, timestamp);
+            jdbcprepstmt = jdbcconn.prepareStatement(insertSQL);
+            jdbcprepstmt.setString(1, id);
+            jdbcprepstmt.setString(2, front);
+            jdbcprepstmt.setString(3, back);
+            jdbcprepstmt.setString(4, deck);
 
             jdbcprepstmt.executeUpdate();
         } finally {
@@ -38,7 +37,7 @@ public class FlashcardDAO {
     }
 
     protected List<Flashcard> getReviewableCardInfo(String deckname) throws SQLException {
-        String reviewableSQL = "select * from Card where IsReviewable != 0 and deck = ?";
+        String reviewableSQL = "select * from Cards where IsReviewable != 0 and deck = ?";
         PreparedStatement jdbcprepstmt = null;
         ResultSet jdbcrs;
         List<Flashcard> card = new java.util.ArrayList<>(List.of());
@@ -59,7 +58,7 @@ public class FlashcardDAO {
     }
 
     protected String getTotalReviewableCards(String deckname) throws SQLException {
-        String reviewableSQL = "Select SUM(IsReviewable) as TotalReviewable from Card where deck = ?";
+        String reviewableSQL = "Select SUM(IsReviewable) as TotalReviewable from Cards where deck = ?";
         PreparedStatement jdbcprepstmt = null;
         ResultSet jdbcrs;
         String result = "0";
@@ -80,7 +79,7 @@ public class FlashcardDAO {
 
     protected void setReviewableCards(String front)
             throws SQLException {
-        String updateSQL = "Update Card set IsReviewable = 0 where Front = ?";
+        String updateSQL = "Update Cards set IsReviewable = 0 where Front = ?";
         PreparedStatement jdbcprepstmt = null;
 
         try {
@@ -99,7 +98,7 @@ public class FlashcardDAO {
 
         try {
             Statement stmt = jdbcconn.createStatement();
-            jdbcrs = stmt.executeQuery("select * from Card");
+            jdbcrs = stmt.executeQuery("select * from Cards");
 
             while (jdbcrs.next()) {
                 card.add(new Flashcard(jdbcrs.getString("Front"), jdbcrs.getString("Back"), jdbcrs.getString("Deck")));
@@ -118,7 +117,7 @@ public class FlashcardDAO {
 
         try {
             Statement stmt = jdbcconn.createStatement();
-            jdbcrs = stmt.executeQuery("select distinct Deck from Card");
+            jdbcrs = stmt.executeQuery("select distinct Deck from Cards");
 
             while (jdbcrs.next()) {
                 card.add(jdbcrs.getString("Deck"));
@@ -133,7 +132,7 @@ public class FlashcardDAO {
 
     protected void editCard(String oldfront, String newfront, String back, String deck)
             throws SQLException {
-        String updateSQL = "Update Card set Front = ?, Back = ?, Deck = ? where Front = ?";
+        String updateSQL = "Update Cards set Front = ?, Back = ?, Deck = ? where Front = ?";
         PreparedStatement jdbcprepstmt = null;
 
         try {
@@ -151,7 +150,7 @@ public class FlashcardDAO {
 
     protected void deleteCard(String front)
             throws SQLException {
-        String deleteSQL = "Delete from Card where Front = ?";
+        String deleteSQL = "Delete from Cards where Front = ?";
         PreparedStatement jdbcprepstmt = null;
 
         try {
@@ -172,15 +171,14 @@ public class FlashcardDAO {
         jdbcconn.rollback();
     }
 
-    protected void resetReviewStatus(Boolean toggle, String deckname) throws SQLException{
-        String reviewableSQL = "Select SUM(IsReviewable) as TotalReviewable from Card where deck = ?";
+    protected void resetReviewStatus(Boolean toggle, String deckname) throws SQLException {
         PreparedStatement jdbcprepstmt = null;
         try {
             if (toggle == true) {
-                jdbcprepstmt = jdbcconn.prepareStatement("update Card set isReviewable = 0 where deck = ?");
+                jdbcprepstmt = jdbcconn.prepareStatement("update Cards set isReviewable = 0 where deck = ?");
                 jdbcprepstmt.setString(1, deckname);
             } else {
-                jdbcprepstmt = jdbcconn.prepareStatement("update Card set isReviewable = 1 where deck = ?");
+                jdbcprepstmt = jdbcconn.prepareStatement("update Cards set isReviewable = 1 where deck = ?");
                 jdbcprepstmt.setString(1, deckname);
             }
             jdbcprepstmt.executeUpdate();
