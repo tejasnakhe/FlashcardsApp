@@ -36,7 +36,7 @@ public class FlashcardView {
         VBox vbox = createVBox();
 
         Button createNewCard = createButton("Create New", 300, 30);
-        createNewCard.setOnAction(_ -> createNewCardWindow(primaryStage));
+        createNewCard.setOnAction(_ -> createNewCardWindow(vbox));
 
         Button cardManagement = createButton("Manage Cards", 300, 30);
         cardManagementWindow(primaryStage, cardManagement);
@@ -44,26 +44,8 @@ public class FlashcardView {
         Button exitProgram = createButton("Exit", 300, 30);
         exitProgram.setOnAction(_ -> primaryStage.close());
 
-        for (String deck : deckList) {
-            card = new BorderPane();
-            card.setStyle("-fx-background-color: #eeeeee; " +
-                    "-fx-padding: 15px; " +
-                    "-fx-border-color: #cccccc; " +
-                    "-fx-border-radius: 15px; " +
-                    "-fx-background-radius: 15px;");
-
-            if (!updateReviewableCards(deck).isBlank() && !Objects.equals(updateReviewableCards(deck), "0")) {
-                card.setOnMouseClicked(_ -> {
-                    try {
-                        reviewWindow(primaryStage, deck);
-                    } catch (SQLException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
-            }
-
-            vbox.getChildren().add(card);
-            cardMap.put(deck, card);
+        if (!deckList.isEmpty()) {
+            buildDeckCards(primaryStage, vbox);
         }
 
         Button reset = createButton("Reset", 300, 30);
@@ -86,7 +68,38 @@ public class FlashcardView {
         return vbox;
     }
 
-    private void createNewCardWindow(Stage primaryStage) {
+    private void buildDeckCards(Stage primaryStage, VBox vbox) {
+        refreshList();
+        for (String deck : deckList) {
+            if (cardMap.containsKey(deck)) {
+                continue;
+            }
+            card = new BorderPane();
+            card.setStyle("-fx-background-color: #eeeeee; " +
+                    "-fx-padding: 15px; " +
+                    "-fx-border-color: #cccccc; " +
+                    "-fx-border-radius: 15px; " +
+                    "-fx-background-radius: 15px;");
+
+            if (updateReviewableCards(deck) != null &&
+                    !updateReviewableCards(deck).isBlank() &&
+                    !Objects.equals(updateReviewableCards(deck), "0")) {
+                card.setOnMouseClicked(_ -> {
+                    try {
+                        reviewWindow(primaryStage, deck);
+                    } catch (SQLException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
+            }
+
+            vbox.getChildren().addFirst(card);
+            cardMap.put(deck, card);
+        }
+    }
+
+    private void createNewCardWindow(VBox mainWindow) {
+        Stage primaryStage = (Stage) mainWindow.getScene().getWindow();
         GridPane grid = createGrid();
 
         Label cardFront = new Label("Card Front");
@@ -96,7 +109,6 @@ public class FlashcardView {
 
         Label deckListLabel = new Label("Deck");
         ComboBox<String> deckListMenu = new ComboBox<>(deckList);
-        deckListMenu.setValue("Default");
         deckListMenu.getItems().add("Create New...");
         deckListMenu.setOnAction(_ -> {
             if ("Create New...".equals(deckListMenu.getValue())) {
@@ -126,14 +138,15 @@ public class FlashcardView {
                     cardBackText.clear();
                     viewModel.commitAction();
                 }
-                updateReviewableCards("Default");
-                card.setOnMouseClicked(_ -> {
-                    try {
-                        reviewWindow(primaryStage, "Default");
-                    } catch (SQLException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+                buildDeckCards(primaryStage, mainWindow);
+                updateReviewableCards(deckListMenu.getValue());
+//                card.setOnMouseClicked(_ -> {
+//                    try {
+//                        reviewWindow(primaryStage, "Default");
+//                    } catch (SQLException e) {
+//                        throw new RuntimeException(e);
+//                    }
+//                });
                 refreshList();
             } catch (SQLException e) {
                 showErrorDialog("Card with same title already exists");
@@ -296,6 +309,7 @@ public class FlashcardView {
     // Refresh the list after edits
     private void refreshList() {
         availableCards.setAll(viewModel.getAvailableCards()); // Updates the ObservableList
+        deckList = FXCollections.observableArrayList(viewModel.getDeckList());
     }
 
     private void reviewWindow(Stage primaryStage, String deckname) throws SQLException {
