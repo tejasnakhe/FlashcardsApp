@@ -17,8 +17,8 @@ public class FlashcardDAO {
             stmt.close();
     }
 
-    protected void createCard(String front, String back, String deck) throws SQLException {
-        String insertSQL = "INSERT INTO Cards VALUES (?, ?, ?, 1, ?)";
+    protected void createCard(String front, String back) throws SQLException {
+        String insertSQL = "INSERT INTO Cards(CardID, Front, Back, IsReviewable) VALUES (?, ?, ?, 1)";
         PreparedStatement jdbcprepstmt = null;
 
         try {
@@ -28,7 +28,23 @@ public class FlashcardDAO {
             jdbcprepstmt.setString(1, id);
             jdbcprepstmt.setString(2, front);
             jdbcprepstmt.setString(3, back);
-            jdbcprepstmt.setString(4, deck);
+
+            jdbcprepstmt.executeUpdate();
+        } finally {
+            closePrepStmt(jdbcprepstmt);
+        }
+    }
+
+    protected void createDeck(String name) throws SQLException {
+        String insertSQL = "INSERT INTO Decks(DeckID, DeckName) VALUES (?, ?)";
+        PreparedStatement jdbcprepstmt = null;
+
+        try {
+            String id = "DK" + UUID.randomUUID().toString().replace("-", "");
+
+            jdbcprepstmt = jdbcconn.prepareStatement(insertSQL);
+            jdbcprepstmt.setString(1, id);
+            jdbcprepstmt.setString(2, name);
 
             jdbcprepstmt.executeUpdate();
         } finally {
@@ -47,7 +63,7 @@ public class FlashcardDAO {
 
             ResultSet jdbcrs = jdbcprepstmt.executeQuery();
             while (jdbcrs.next()) {
-                card.add(new Flashcard(jdbcrs.getString("CardID"), jdbcrs.getString("Front"), jdbcrs.getString("Back"), jdbcrs.getString("Deck")));
+                card.add(new Flashcard(jdbcrs.getString("CardID"), jdbcrs.getString("Front"), jdbcrs.getString("Back")));
                 commitAction();
             }
         } finally {
@@ -57,7 +73,11 @@ public class FlashcardDAO {
     }
 
     protected String getTotalReviewableCards(String deckname) throws SQLException {
-        String reviewableSQL = "Select SUM(IsReviewable) as TotalReviewable from Cards where deck = ?";
+        String reviewableSQL = "Select Count(c.CardID) as TotalReviewable from Cards c " +
+                "Join DeckCards dc On c.CardID = dc.CardID " +
+                "where dc.DeckID = ( " +
+                " Select d.DeckID from Decks d where d.DeckName = ? ) " +
+                "And c.IsReviewable = 1 ";
         PreparedStatement jdbcprepstmt = null;
         String result = "0";
 
@@ -98,7 +118,7 @@ public class FlashcardDAO {
             ResultSet jdbcrs = stmt.executeQuery("select * from Cards");
 
             while (jdbcrs.next()) {
-                card.add(new Flashcard(jdbcrs.getString("CardID"), jdbcrs.getString("Front"), jdbcrs.getString("Back"), jdbcrs.getString("Deck")));
+                card.add(new Flashcard(jdbcrs.getString("CardID"), jdbcrs.getString("Front"), jdbcrs.getString("Back")));
                 commitAction();
             }
         } catch (SQLException e) {
@@ -113,10 +133,10 @@ public class FlashcardDAO {
 
         try {
             Statement stmt = jdbcconn.createStatement();
-            ResultSet jdbcrs = stmt.executeQuery("select distinct Deck from Cards");
+            ResultSet jdbcrs = stmt.executeQuery("select * from Decks");
 
             while (jdbcrs.next()) {
-                card.add(jdbcrs.getString("Deck"));
+                card.add(jdbcrs.getString("DeckName"));
                 commitAction();
             }
         } catch (SQLException e) {

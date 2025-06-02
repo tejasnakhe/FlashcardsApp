@@ -133,7 +133,7 @@ public class FlashcardView {
         acceptButton.setOnAction(_ -> {
             try {
                 if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
-                    viewModel.createNewCard(cardFrontText.getText(), cardBackText.getText(), deckListMenu.getValue());
+                    viewModel.createNewCard(cardFrontText.getText(), cardBackText.getText());
                     cardFrontText.clear();
                     cardBackText.clear();
                     viewModel.commitAction();
@@ -177,6 +177,11 @@ public class FlashcardView {
         acceptButton.setOnAction(_ -> {
             String newDeck = deckNameText.getText().trim();
             if (!newDeck.isEmpty() && !deckList.getItems().contains(newDeck)) {
+                try {
+                    viewModel.createNewDeck(newDeck);
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
                 deckList.getItems().add(deckList.getItems().size() - 1, newDeck); // Add before "Add new item..."
                 deckList.setValue(newDeck); // Select newly added item
             }
@@ -266,7 +271,6 @@ public class FlashcardView {
 
         Label deckListLabel = new Label("Deck");
         ComboBox<String> deckListMenu = new ComboBox<>(deckList);
-        deckListMenu.setValue(flashcard.getDeck());
         deckListMenu.getItems().add("Create New...");
         deckListMenu.setOnAction(_ -> {
             if ("Create New...".equals(deckListMenu.getValue())) {

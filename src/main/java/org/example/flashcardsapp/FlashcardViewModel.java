@@ -10,8 +10,12 @@ public class FlashcardViewModel {
         this.dao = dao;
     }
 
-    protected void createNewCard(String front, String back, String deck) throws SQLException {
-        dao.createCard(front, back, deck);
+    protected void createNewCard(String front, String back) throws SQLException {
+        dao.createCard(front, back);
+    }
+
+    protected void createNewDeck(String name) throws SQLException {
+        dao.createDeck(name);
     }
 
     protected String getTotalReviewableCards(String deckname) throws SQLException {
