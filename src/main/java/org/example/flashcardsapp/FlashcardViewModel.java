@@ -1,5 +1,8 @@
 package org.example.flashcardsapp;
 
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
+
 import java.sql.SQLException;
 import java.util.List;
 
@@ -10,8 +13,8 @@ public class FlashcardViewModel {
         this.dao = dao;
     }
 
-    protected void createNewCard(String front, String back) throws SQLException {
-        dao.createCard(front, back);
+    protected void createNewCard(String front, String back, String deck) throws SQLException {
+        dao.createCard(front, back, deck);
     }
 
     protected void createNewDeck(String name) throws SQLException {

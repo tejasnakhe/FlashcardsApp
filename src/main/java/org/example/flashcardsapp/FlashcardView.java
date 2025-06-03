@@ -133,7 +133,7 @@ public class FlashcardView {
         acceptButton.setOnAction(_ -> {
             try {
                 if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
-                    viewModel.createNewCard(cardFrontText.getText(), cardBackText.getText());
+                    viewModel.createNewCard(cardFrontText.getText(), cardBackText.getText(), deckListMenu.getValue());
                     cardFrontText.clear();
                     cardBackText.clear();
                     viewModel.commitAction();
@@ -148,12 +148,12 @@ public class FlashcardView {
 //                    }
 //                });
                 refreshList();
+                window.close();
             } catch (SQLException e) {
-                showErrorDialog("Card with same title already exists");
+                throw new RuntimeException(e);
+//                showErrorDialog("Duplicate Card Found !!!");
             }
-            window.close();
         });
-
         cancelButton.setOnAction(_ -> window.close());
     }
 
