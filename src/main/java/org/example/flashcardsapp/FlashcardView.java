@@ -9,6 +9,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
+import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -54,7 +55,6 @@ public class FlashcardView {
                 for (String deck : deckList) {
                     card = cardMap.get(deck);
                     viewModel.resetReviewStatus(!Objects.equals(updateReviewableCards(deck), "0") && !updateReviewableCards(deck).isBlank(), deck);
-                    viewModel.commitAction();
                     updateReviewableCards(deck);
                 }
             } catch (SQLException e) {
@@ -106,6 +106,7 @@ public class FlashcardView {
         TextField cardFrontText = new TextField();
         Label cardBack = new Label("Card Back");
         TextField cardBackText = new TextField();
+        cardBackText.setFont(Font.font("Noto Sans CJK KR", 14));
 
         Label deckListLabel = new Label("Deck");
         ComboBox<String> deckListMenu = new ComboBox<>(deckList);
@@ -136,7 +137,6 @@ public class FlashcardView {
                     viewModel.createNewCard(cardFrontText.getText(), cardBackText.getText(), deckListMenu.getValue());
                     cardFrontText.clear();
                     cardBackText.clear();
-                    viewModel.commitAction();
                 }
                 buildDeckCards(primaryStage, mainWindow);
                 updateReviewableCards(deckListMenu.getValue());
@@ -150,8 +150,7 @@ public class FlashcardView {
                 refreshList();
                 window.close();
             } catch (SQLException e) {
-                throw new RuntimeException(e);
-//                showErrorDialog("Duplicate Card Found !!!");
+                showErrorDialog("Duplicate Card Found !!!");
             }
         });
         cancelButton.setOnAction(_ -> window.close());
@@ -298,7 +297,6 @@ public class FlashcardView {
                     viewModel.editCard(cardFrontText.getText(), cardBackText.getText(), deckListMenu.getValue(), flashcard.getCardID());
                     flashcard.setFront(cardFrontText.getText());
                     flashcard.setBack(cardBackText.getText());
-                    viewModel.commitAction();
                 }
             } catch (SQLException e) {
                 throw new RuntimeException(e);
@@ -364,7 +362,6 @@ public class FlashcardView {
             try {
                 if (currentCard < reviewableCards.size()) {
                     viewModel.setReviewableCards(reviewableCards.get(currentCard).getFront());
-                    viewModel.commitAction();
                 }
                 currentCard++;
                 showAnswer.setDisable(currentCard >= reviewableCards.size());
@@ -379,7 +376,6 @@ public class FlashcardView {
             try {
                 if (currentCard < reviewableCards.size()) {
                     viewModel.setReviewableCards(reviewableCards.get(currentCard).getFront());
-                    viewModel.commitAction();
                 }
                 currentCard++;
                 showAnswer.setDisable(currentCard >= reviewableCards.size());
@@ -394,7 +390,6 @@ public class FlashcardView {
             try {
                 if (currentCard < reviewableCards.size()) {
                     viewModel.setReviewableCards(reviewableCards.get(currentCard).getFront());
-                    viewModel.commitAction();
                 }
                 currentCard++;
                 showAnswer.setDisable(currentCard >= reviewableCards.size());

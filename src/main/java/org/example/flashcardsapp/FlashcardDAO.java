@@ -29,6 +29,10 @@ public class FlashcardDAO {
             jdbcprepstmt.setString(3, back);
 
             jdbcprepstmt.executeUpdate();
+            jdbcconn.commit();
+        } catch (Exception e) {
+            jdbcconn.rollback();
+            throw new RuntimeException(e);
         } finally {
             closePrepStmt(jdbcprepstmt);
         }
@@ -141,6 +145,10 @@ public class FlashcardDAO {
             jdbcprepstmt.setString(1, front);
 
             jdbcprepstmt.executeUpdate();
+            jdbcconn.commit();
+        } catch (SQLException e) {
+            jdbcconn.rollback();
+            throw new RuntimeException(e);
         } finally {
             closePrepStmt(jdbcprepstmt);
         }
@@ -195,6 +203,10 @@ public class FlashcardDAO {
             jdbcprepstmt.setString(4, cardid);
 
             jdbcprepstmt.executeUpdate();
+            jdbcconn.commit();
+        } catch (Exception e) {
+            jdbcconn.rollback();
+            throw new RuntimeException(e);
         } finally {
             closePrepStmt(jdbcprepstmt);
         }
@@ -219,19 +231,17 @@ public class FlashcardDAO {
         jdbcconn.commit();
     }
 
-    protected void rollbackAction() throws SQLException {
-        jdbcconn.rollback();
-    }
-
     protected void resetReviewStatus(Boolean toggle, String deckname) throws SQLException {
         PreparedStatement jdbcprepstmt = null;
         try {
             if (toggle == true) {
                 jdbcprepstmt = jdbcconn.prepareStatement("update Cards set isReviewable = 0 where deck = ?");
                 jdbcprepstmt.setString(1, deckname);
+                jdbcconn.commit();
             } else {
                 jdbcprepstmt = jdbcconn.prepareStatement("update Cards set isReviewable = 1 where deck = ?");
                 jdbcprepstmt.setString(1, deckname);
+                jdbcconn.commit();
             }
             jdbcprepstmt.executeUpdate();
         } finally {

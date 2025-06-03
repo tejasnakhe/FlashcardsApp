@@ -49,14 +49,6 @@ public class FlashcardViewModel {
         return dao.getDeckList();
     }
 
-    protected void commitAction() throws SQLException {
-        dao.commitAction();
-    }
-
-    protected void rollbackAction() throws SQLException {
-        dao.rollbackAction();
-    }
-
     protected void resetReviewStatus(Boolean toggle, String deckname) throws SQLException {
         dao.resetReviewStatus(toggle, deckname);
     }
