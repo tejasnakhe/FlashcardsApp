@@ -5,23 +5,19 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class DBConnection {
-    private static final String URL = "jdbc:mysql://localhost:3306/FlashCards";
-    private static final String USER = "root";
-    private static final String PASSWORD = "root";
-
+    private static final String URL = "jdbc:sqlite:Flashcards.db";
     private static Connection jdbcconn;
 
     public static Connection getConnection() {
         if (jdbcconn == null) {
             try {
-                Class.forName("com.mysql.cj.jdbc.Driver");
-
-                System.out.println("Connecting to database...");
-                jdbcconn = DriverManager.getConnection(URL, USER, PASSWORD);
+                Class.forName("org.sqlite.JDBC");  // Load SQLite Driver
+                System.out.println("Connecting to SQLite database...");
+                jdbcconn = DriverManager.getConnection(URL);
                 System.out.println("Connection established");
-                jdbcconn.setAutoCommit(false);
-            } catch (SQLException | ClassNotFoundException ex) {
-                System.out.println("Exception caught in Query");
+                jdbcconn.setAutoCommit(false);  // Optional: SQLite supports auto-commit by default
+            } catch (ClassNotFoundException | SQLException ex) {
+                System.out.println("Exception caught in Query: " + ex.getMessage());
             }
         }
         return jdbcconn;
