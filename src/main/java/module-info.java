@@ -4,7 +4,7 @@ module org.example.flashcardsapp {
     requires java.desktop;
     requires java.sql;
     requires mysql.connector.j;
-
+    requires com.google.gson;
 
     opens org.example.flashcardsapp to javafx.fxml;
     exports org.example.flashcardsapp;

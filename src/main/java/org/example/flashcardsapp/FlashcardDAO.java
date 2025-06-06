@@ -1,9 +1,12 @@
 package org.example.flashcardsapp;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+
+import java.io.*;
 import java.sql.*;
-import java.util.Date;
-import java.util.List;
-import java.util.UUID;
+import java.text.SimpleDateFormat;
+import java.util.*;
 
 public class FlashcardDAO {
     private final Connection jdbcconn;
@@ -99,7 +102,7 @@ public class FlashcardDAO {
                 "WHERE dc.DeckID = (SELECT DeckID FROM Decks WHERE DeckName = ?) " +
                 "AND IsReviewable = 1;";
         PreparedStatement jdbcprepstmt = null;
-        List<Flashcard> card = new java.util.ArrayList<>(List.of());
+        List<Flashcard> card = new ArrayList<>(List.of());
 
         try {
             jdbcprepstmt = jdbcconn.prepareStatement(reviewableSQL);
@@ -159,7 +162,7 @@ public class FlashcardDAO {
     }
 
     protected List<Flashcard> getAvailableCards() {
-        List<Flashcard> card = new java.util.ArrayList<>(List.of());
+        List<Flashcard> card = new ArrayList<>(List.of());
 
         try {
             Statement stmt = jdbcconn.createStatement();
@@ -177,7 +180,7 @@ public class FlashcardDAO {
     }
 
     protected List<String> getDeckList() {
-        List<String> card = new java.util.ArrayList<>(List.of());
+        List<String> card = new ArrayList<>(List.of());
 
         try {
             Statement stmt = jdbcconn.createStatement();
@@ -255,6 +258,88 @@ public class FlashcardDAO {
                 jdbcconn.commit();
             }
             jdbcprepstmt.executeUpdate();
+        } finally {
+            closePrepStmt(jdbcprepstmt);
+        }
+    }
+
+    protected void exportToCSV(String deck) throws SQLException {
+        PreparedStatement jdbcprepstmt = null;
+        ResultSet rs = null;
+        try {
+            String query = "SELECT c.CardID, c.Front, c.Back, c.IsReviewable, c.CreationDate, c.NextReviewDate " +
+                    "FROM Cards c JOIN DeckCards dc ON c.CardID = dc.CardID " +
+                    "WHERE dc.DeckID = ?";
+
+            jdbcprepstmt = jdbcconn.prepareStatement(query);
+            jdbcprepstmt.setString(1, getDeckID(deck));
+            rs = jdbcprepstmt.executeQuery();
+            System.out.println("Export Successful!");
+        } catch (Exception ex) {
+            ex.printStackTrace();
+        }
+
+        try (FileWriter writer = new FileWriter("deck_cards.csv")) {
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+
+            writer.append("CardID,Front,Back,IsReviewable,CreationDate,NextReviewDate\n");
+
+            while (rs.next()) {
+                writer.append(String.valueOf(rs.getString("CardID"))).append(",")
+                        .append(rs.getString("Front") + ",")
+                        .append(rs.getString("Back") + ",")
+                        .append(rs.getBoolean("IsReviewable") + ",")
+                        .append(sdf.format(rs.getTimestamp("CreationDate")) + ",");
+//                        .append(sdf.format(rs.getTimestamp("NextReviewDate")) + "\n");
+            }
+
+            System.out.println("CSV export successful");
+        } catch (Exception e) {
+            throw new RuntimeException("CSV export failed " + e.getMessage());
+        } finally {
+            closePrepStmt(jdbcprepstmt);
+        }
+    }
+
+    protected void exportToJSON(String deck) throws SQLException {
+        List<Map<String, Object>> cardList = new ArrayList<>();
+        SimpleDateFormat isoFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'");
+        PreparedStatement jdbcprepstmt = null;
+        ResultSet rs = null;
+        try {
+            String query = "SELECT c.CardID, c.Front, c.Back, c.IsReviewable, c.CreationDate, c.NextReviewDate " +
+                    "FROM Cards c JOIN DeckCards dc ON c.CardID = dc.CardID " +
+                    "WHERE dc.DeckID = ?";
+
+            jdbcprepstmt = jdbcconn.prepareStatement(query);
+            jdbcprepstmt.setString(1, getDeckID(deck));
+            rs = jdbcprepstmt.executeQuery();
+            System.out.println("Export Successful!");
+        } catch (Exception ex) {
+            ex.printStackTrace();
+        }
+
+        try {
+            while (rs.next()) {
+                Map<String, Object> card = new HashMap<>();
+                card.put("CardID", rs.getString("CardID"));
+                card.put("Front", rs.getString("Front"));
+                card.put("Back", rs.getString("Back"));
+                card.put("IsReviewable", rs.getBoolean("IsReviewable"));
+                card.put("CreationDate", isoFormat.format(rs.getTimestamp("CreationDate")));
+//                card.put("NextReviewDate", isoFormat.format(rs.getTimestamp("NextReviewDate")));
+
+                cardList.add(card);
+            }
+
+            Gson gson = new GsonBuilder().setPrettyPrinting().create();
+            try (FileWriter writer = new FileWriter("deck_cards.json")) {
+                gson.toJson(cardList, writer);
+            }
+
+            System.out.println("JSON export successful: " + "deck_cards.json");
+        } catch (IOException | SQLException e) {
+            throw new RuntimeException("JSON export failed " + e.getMessage());
         } finally {
             closePrepStmt(jdbcprepstmt);
         }

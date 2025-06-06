@@ -1,8 +1,5 @@
 package org.example.flashcardsapp;
 
-import javafx.beans.property.SimpleStringProperty;
-import javafx.beans.property.StringProperty;
-
 import java.sql.SQLException;
 import java.util.List;
 
@@ -51,5 +48,13 @@ public class FlashcardViewModel {
 
     protected void resetReviewStatus(Boolean toggle, String deckname) throws SQLException {
         dao.resetReviewStatus(toggle, deckname);
+    }
+
+    protected void exportToCSV(String deck) throws SQLException {
+        dao.exportToCSV(deck);
+    }
+
+    protected void exportToJSON(String deck) throws SQLException {
+        dao.exportToJSON(deck);
     }
 }

@@ -42,6 +42,16 @@ public class FlashcardView {
         Button cardManagement = createButton("Manage Cards", 300, 30);
         cardManagementWindow(primaryStage, cardManagement);
 
+        Button exportDeck = createButton("Export Deck", 300, 30);
+        exportDeck.setOnAction(_-> {
+            try {
+                viewModel.exportToCSV("Colors");
+                viewModel.exportToJSON("Colors");
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
         Button exitProgram = createButton("Exit", 300, 30);
         exitProgram.setOnAction(_ -> primaryStage.close());
 
@@ -63,7 +73,7 @@ public class FlashcardView {
         });
 
         Region spacer = createRegion();
-        vbox.getChildren().addAll(spacer, createNewCard, cardManagement, reset, exitProgram);
+        vbox.getChildren().addAll(spacer, createNewCard, cardManagement, exportDeck, reset, exitProgram);
 
         return vbox;
     }
