@@ -10,11 +10,44 @@ public class FlashcardDAO {
 
     public FlashcardDAO(Connection conn) {
         this.jdbcconn = conn;
+        initializeDatabase();
     }
 
     private void closePrepStmt(PreparedStatement stmt) throws SQLException {
         if (stmt != null)
             stmt.close();
+    }
+
+    private void initializeDatabase() {
+        String createCardsTable = "CREATE TABLE IF NOT EXISTS Cards (\n" +
+                "        CardID TEXT PRIMARY KEY,\n" +
+                "        Front TEXT NOT NULL,\n" +
+                "        Back TEXT NOT NULL,\n" +
+                "        IsReviewable INTEGER DEFAULT NULL,\n" +
+                "        CreationDate TEXT DEFAULT CURRENT_TIMESTAMP,\n" +
+                "        NextReviewDate TEXT DEFAULT NULL\n" +
+                ")";
+        String createDecksTable = "CREATE TABLE IF NOT EXISTS Decks (\n" +
+                "            DeckID TEXT PRIMARY KEY,\n" +
+                "            DeckName TEXT NOT NULL,\n" +
+                "            Description TEXT,\n" +
+                "            CreationDate TEXT DEFAULT CURRENT_TIMESTAMP\n" +
+                "    )";
+        String createCardDeckTable = "CREATE TABLE IF NOT EXISTS DeckCards (\n" +
+                "            DeckID TEXT NOT NULL,\n" +
+                "            CardID TEXT NOT NULL,\n" +
+                "            PRIMARY KEY (DeckID, CardID),\n" +
+                "    FOREIGN KEY (DeckID) REFERENCES Decks(DeckID) ON DELETE CASCADE,\n" +
+                "    FOREIGN KEY (CardID) REFERENCES Cards(CardID) ON DELETE CASCADE\n" +
+                ")";
+
+        try (Statement stmt = jdbcconn.createStatement()) {
+            stmt.executeUpdate(createCardsTable);
+            stmt.executeUpdate(createDecksTable);
+            stmt.executeUpdate(createCardDeckTable);
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
     }
 
     protected void createCard(String front, String back, String deck) throws SQLException {
