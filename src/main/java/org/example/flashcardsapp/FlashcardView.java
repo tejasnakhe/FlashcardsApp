@@ -361,7 +361,7 @@ public class FlashcardView {
         easyButton.setOnAction(_ -> {
             try {
                 if (currentCard < reviewableCards.size()) {
-                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getFront());
+                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getCardID());
                 }
                 currentCard++;
                 showAnswer.setDisable(currentCard >= reviewableCards.size());
@@ -375,7 +375,7 @@ public class FlashcardView {
         okayButton.setOnAction(_ -> {
             try {
                 if (currentCard < reviewableCards.size()) {
-                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getFront());
+                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getCardID());
                 }
                 currentCard++;
                 showAnswer.setDisable(currentCard >= reviewableCards.size());
@@ -389,7 +389,7 @@ public class FlashcardView {
         hardButton.setOnAction(_ -> {
             try {
                 if (currentCard < reviewableCards.size()) {
-                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getFront());
+                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getCardID());
                 }
                 currentCard++;
                 showAnswer.setDisable(currentCard >= reviewableCards.size());

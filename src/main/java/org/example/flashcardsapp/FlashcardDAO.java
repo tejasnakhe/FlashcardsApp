@@ -93,7 +93,11 @@ public class FlashcardDAO {
     }
 
     protected List<Flashcard> getReviewableCardInfo(String deckname) throws SQLException {
-        String reviewableSQL = "select * from Cards where IsReviewable != 0 and deck = ?";
+        String reviewableSQL = "SELECT c.CardID, c.Front, c.Back " +
+                "FROM Cards c " +
+                "JOIN DeckCards dc ON c.CardID = dc.CardID " +
+                "WHERE dc.DeckID = (SELECT DeckID FROM Decks WHERE DeckName = ?) " +
+                "AND IsReviewable = 1;";
         PreparedStatement jdbcprepstmt = null;
         List<Flashcard> card = new java.util.ArrayList<>(List.of());
 
@@ -135,14 +139,14 @@ public class FlashcardDAO {
         return result;
     }
 
-    protected void setReviewableCards(String front)
+    protected void setReviewableCards(String cardId)
             throws SQLException {
-        String updateSQL = "Update Cards set IsReviewable = 0 where Front = ?";
+        String updateSQL = "Update Cards set IsReviewable = 0 where CardID = ?";
         PreparedStatement jdbcprepstmt = null;
 
         try {
             jdbcprepstmt = jdbcconn.prepareStatement(updateSQL);
-            jdbcprepstmt.setString(1, front);
+            jdbcprepstmt.setString(1, cardId);
 
             jdbcprepstmt.executeUpdate();
             jdbcconn.commit();

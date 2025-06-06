@@ -25,8 +25,8 @@ public class FlashcardViewModel {
         return dao.getTotalReviewableCards(deckname);
     }
 
-    protected void setReviewableCards(String front) throws SQLException {
-        dao.setReviewableCards(front);
+    protected void setReviewableCards(String cardId) throws SQLException {
+        dao.setReviewableCards(cardId);
     }
 
     protected List<Flashcard> getAvailableCards() {
