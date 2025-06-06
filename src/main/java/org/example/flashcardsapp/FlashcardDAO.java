@@ -192,15 +192,22 @@ public class FlashcardDAO {
 
     protected void editCard(String front, String back, String deck, String cardid)
             throws SQLException {
-        String updateSQL = "Update Cards set Front = ?, Back = ?, Deck = ? where CardID = ?";
+        String updateSQL = "Update Cards set Front = ?, Back = ? where CardID = ?";
+        String updateDeck = "Update DeckCards set DeckID = ? where CardID = ?";
         PreparedStatement jdbcprepstmt = null;
 
         try {
             jdbcprepstmt = jdbcconn.prepareStatement(updateSQL);
             jdbcprepstmt.setString(1, front);
             jdbcprepstmt.setString(2, back);
-            jdbcprepstmt.setString(3, deck);
-            jdbcprepstmt.setString(4, cardid);
+            jdbcprepstmt.setString(3, cardid);
+
+            jdbcprepstmt.executeUpdate();
+            jdbcconn.commit();
+
+            jdbcprepstmt = jdbcconn.prepareStatement(updateDeck);
+            jdbcprepstmt.setString(1, getDeckID(deck));
+            jdbcprepstmt.setString(2, cardid);
 
             jdbcprepstmt.executeUpdate();
             jdbcconn.commit();
