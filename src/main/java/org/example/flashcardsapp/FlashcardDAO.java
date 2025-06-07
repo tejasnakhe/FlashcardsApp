@@ -43,7 +43,7 @@ public class FlashcardDAO {
     }
 
     protected void createDeck(String name) throws SQLException {
-        String insertSQL = "INSERT INTO Decks(DeckID, DeckName) VALUES (?, ?)";
+        String insertSQL = "INSERT IGNORE INTO Decks(DeckID, DeckName) VALUES (?, ?)";
         PreparedStatement jdbcprepstmt = null;
 
         try {
@@ -317,7 +317,7 @@ public class FlashcardDAO {
                 Map<String, Object> card = new HashMap<>();
                 card.put("Front", rs.getString("Front"));
                 card.put("Back", rs.getString("Back"));
-                card.put("DeckName",rs.getString("DeckName"));
+                card.put("DeckName", rs.getString("DeckName"));
                 cardList.add(card);
             }
 
@@ -331,6 +331,31 @@ public class FlashcardDAO {
             throw new RuntimeException("JSON export failed " + e.getMessage());
         } finally {
             closePrepStmt(jdbcprepstmt);
+        }
+    }
+
+    protected void importFromCSV(String fileName) {
+        try (BufferedReader reader = new BufferedReader(new FileReader(fileName))) {
+            String line;
+            boolean isHeader = true;
+
+            while ((line = reader.readLine()) != null) {
+                if (isHeader) {
+                    isHeader = false;
+                    continue;
+                }
+
+                String[] data = line.split(",");
+                if (data.length == 3) {
+                    createCard(data[0], data[1], data[2]);
+                    if(getDeckID(data[2]).isEmpty()) {
+                        createDeck(data[2]);
+                    }
+                    System.out.println("Front: " + data[0] + ", Back: " + data[1] + ", DeckName: " + data[2]);
+                }
+            }
+        } catch (IOException | SQLException e) {
+            throw new RuntimeException(e.getMessage());
         }
     }
 }
