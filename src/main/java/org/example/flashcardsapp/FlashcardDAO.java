@@ -5,7 +5,6 @@ import com.google.gson.GsonBuilder;
 
 import java.io.*;
 import java.sql.*;
-import java.text.SimpleDateFormat;
 import java.util.*;
 
 public class FlashcardDAO {
@@ -264,33 +263,27 @@ public class FlashcardDAO {
     }
 
     protected void exportToCSV(String deck) throws SQLException {
-        PreparedStatement jdbcprepstmt = null;
-        ResultSet rs = null;
+        PreparedStatement jdbcprepstmt;
+        ResultSet rs;
         try {
-            String query = "SELECT c.CardID, c.Front, c.Back, c.IsReviewable, c.CreationDate, c.NextReviewDate " +
-                    "FROM Cards c JOIN DeckCards dc ON c.CardID = dc.CardID " +
-                    "WHERE dc.DeckID = ?";
+            String exportCSV = "SELECT c.Front, c.Back, d.DeckName " +
+                    "FROM Cards c " +
+                    "JOIN DeckCards dc ON c.CardID = dc.CardID " +
+                    "JOIN Decks d ON dc.DeckID = d.DeckID " +
+                    "WHERE d.DeckName = ?";
 
-            jdbcprepstmt = jdbcconn.prepareStatement(query);
-            jdbcprepstmt.setString(1, getDeckID(deck));
+            jdbcprepstmt = jdbcconn.prepareStatement(exportCSV);
+            jdbcprepstmt.setString(1, deck);
             rs = jdbcprepstmt.executeQuery();
-            System.out.println("Export Successful!");
         } catch (Exception ex) {
-            ex.printStackTrace();
+            throw new RuntimeException("CSV export failed " + ex.getMessage());
         }
 
         try (FileWriter writer = new FileWriter("deck_cards.csv")) {
-            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-
-            writer.append("CardID,Front,Back,IsReviewable,CreationDate,NextReviewDate\n");
+            writer.append("Front,Back,DeckName\n");
 
             while (rs.next()) {
-                writer.append(String.valueOf(rs.getString("CardID"))).append(",")
-                        .append(rs.getString("Front") + ",")
-                        .append(rs.getString("Back") + ",")
-                        .append(rs.getBoolean("IsReviewable") + ",")
-                        .append(sdf.format(rs.getTimestamp("CreationDate")) + ",");
-//                        .append(sdf.format(rs.getTimestamp("NextReviewDate")) + "\n");
+                writer.append(String.valueOf(rs.getString("Front"))).append(",").append(rs.getString("Back")).append(",").append(rs.getString("DeckName")).append(",\n");
             }
 
             System.out.println("CSV export successful");
@@ -303,32 +296,28 @@ public class FlashcardDAO {
 
     protected void exportToJSON(String deck) throws SQLException {
         List<Map<String, Object>> cardList = new ArrayList<>();
-        SimpleDateFormat isoFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'");
-        PreparedStatement jdbcprepstmt = null;
-        ResultSet rs = null;
+        PreparedStatement jdbcprepstmt;
+        ResultSet rs;
         try {
-            String query = "SELECT c.CardID, c.Front, c.Back, c.IsReviewable, c.CreationDate, c.NextReviewDate " +
-                    "FROM Cards c JOIN DeckCards dc ON c.CardID = dc.CardID " +
-                    "WHERE dc.DeckID = ?";
+            String exportJSON = "SELECT c.Front, c.Back, d.DeckName " +
+                    "FROM Cards c " +
+                    "JOIN DeckCards dc ON c.CardID = dc.CardID " +
+                    "JOIN Decks d ON dc.DeckID = d.DeckID " +
+                    "WHERE d.DeckName = ?";
 
-            jdbcprepstmt = jdbcconn.prepareStatement(query);
-            jdbcprepstmt.setString(1, getDeckID(deck));
+            jdbcprepstmt = jdbcconn.prepareStatement(exportJSON);
+            jdbcprepstmt.setString(1, deck);
             rs = jdbcprepstmt.executeQuery();
-            System.out.println("Export Successful!");
         } catch (Exception ex) {
-            ex.printStackTrace();
+            throw new RuntimeException("JSON export failed " + ex.getMessage());
         }
 
         try {
             while (rs.next()) {
                 Map<String, Object> card = new HashMap<>();
-                card.put("CardID", rs.getString("CardID"));
                 card.put("Front", rs.getString("Front"));
                 card.put("Back", rs.getString("Back"));
-                card.put("IsReviewable", rs.getBoolean("IsReviewable"));
-                card.put("CreationDate", isoFormat.format(rs.getTimestamp("CreationDate")));
-//                card.put("NextReviewDate", isoFormat.format(rs.getTimestamp("NextReviewDate")));
-
+                card.put("DeckName",rs.getString("DeckName"));
                 cardList.add(card);
             }
 
@@ -337,7 +326,7 @@ public class FlashcardDAO {
                 gson.toJson(cardList, writer);
             }
 
-            System.out.println("JSON export successful: " + "deck_cards.json");
+            System.out.println("JSON export successful");
         } catch (IOException | SQLException e) {
             throw new RuntimeException("JSON export failed " + e.getMessage());
         } finally {
