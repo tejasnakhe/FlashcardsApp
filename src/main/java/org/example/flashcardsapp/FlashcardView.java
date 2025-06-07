@@ -257,7 +257,7 @@ public class FlashcardView {
         grid.add(formatLabel, 0, 0);
         grid.add(formatBox, 1, 0);
         grid.add(filePathLabel, 0, 1);
-        grid.add(chooseLocationButton, 1, 1);
+        grid.add(chooseLocationButton, 0, 2);
         grid.add(exportDeck, 0, 5);
         grid.add(cancelButton, 1, 5);
 

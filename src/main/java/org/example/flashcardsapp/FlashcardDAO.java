@@ -261,7 +261,7 @@ public class FlashcardDAO {
     }
 
     protected void exportToCSV(String deck, File file) throws SQLException {
-        PreparedStatement jdbcprepstmt;
+        PreparedStatement jdbcprepstmt = null;
         ResultSet rs;
         try {
             String exportCSV = "SELECT c.Front, c.Back, d.DeckName " +
@@ -273,30 +273,25 @@ public class FlashcardDAO {
             jdbcprepstmt = jdbcconn.prepareStatement(exportCSV);
             jdbcprepstmt.setString(1, deck);
             rs = jdbcprepstmt.executeQuery();
-        } catch (Exception ex) {
-            throw new RuntimeException("CSV export failed " + ex.getMessage());
-        }
 
-        if (file != null) {
-            try (FileWriter writer = new FileWriter(file)) {
+            if (file != null) {
+                FileWriter writer = new FileWriter(file);
                 writer.append("Front,Back,DeckName\n");
 
                 while (rs.next()) {
                     writer.append(String.valueOf(rs.getString("Front"))).append(",").append(rs.getString("Back")).append(",").append(rs.getString("DeckName")).append(",\n");
                 }
-
-                System.out.println("CSV export successful");
-            } catch (Exception e) {
-                throw new RuntimeException("CSV export failed " + e.getMessage());
-            } finally {
-                closePrepStmt(jdbcprepstmt);
             }
+        } catch (Exception e) {
+            throw new RuntimeException("CSV export failed " + e.getMessage());
+        } finally {
+            closePrepStmt(jdbcprepstmt);
         }
     }
 
     protected void exportToJSON(String deck, File file) throws SQLException {
         List<Map<String, Object>> cardList = new ArrayList<>();
-        PreparedStatement jdbcprepstmt;
+        PreparedStatement jdbcprepstmt = null;
         ResultSet rs;
         try {
             String exportJSON = "SELECT c.Front, c.Back, d.DeckName " +
@@ -308,11 +303,7 @@ public class FlashcardDAO {
             jdbcprepstmt = jdbcconn.prepareStatement(exportJSON);
             jdbcprepstmt.setString(1, deck);
             rs = jdbcprepstmt.executeQuery();
-        } catch (Exception ex) {
-            throw new RuntimeException("JSON export failed " + ex.getMessage());
-        }
 
-        try {
             while (rs.next()) {
                 Map<String, Object> card = new HashMap<>();
                 card.put("Front", rs.getString("Front"));
@@ -327,8 +318,6 @@ public class FlashcardDAO {
                     gson.toJson(cardList, writer);
                 }
             }
-
-            System.out.println("JSON export successful");
         } catch (IOException | SQLException e) {
             throw new RuntimeException("JSON export failed " + e.getMessage());
         } finally {
