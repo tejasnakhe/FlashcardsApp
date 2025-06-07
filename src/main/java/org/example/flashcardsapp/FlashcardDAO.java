@@ -249,20 +249,18 @@ public class FlashcardDAO {
         try {
             if (toggle == true) {
                 jdbcprepstmt = jdbcconn.prepareStatement("update Cards set isReviewable = 0 where deck = ?");
-                jdbcprepstmt.setString(1, deckname);
-                jdbcconn.commit();
             } else {
                 jdbcprepstmt = jdbcconn.prepareStatement("update Cards set isReviewable = 1 where deck = ?");
-                jdbcprepstmt.setString(1, deckname);
-                jdbcconn.commit();
             }
+            jdbcprepstmt.setString(1, deckname);
+            jdbcconn.commit();
             jdbcprepstmt.executeUpdate();
         } finally {
             closePrepStmt(jdbcprepstmt);
         }
     }
 
-    protected void exportToCSV(String deck) throws SQLException {
+    protected void exportToCSV(String deck, File file) throws SQLException {
         PreparedStatement jdbcprepstmt;
         ResultSet rs;
         try {
@@ -279,22 +277,24 @@ public class FlashcardDAO {
             throw new RuntimeException("CSV export failed " + ex.getMessage());
         }
 
-        try (FileWriter writer = new FileWriter("deck_cards.csv")) {
-            writer.append("Front,Back,DeckName\n");
+        if (file != null) {
+            try (FileWriter writer = new FileWriter(file)) {
+                writer.append("Front,Back,DeckName\n");
 
-            while (rs.next()) {
-                writer.append(String.valueOf(rs.getString("Front"))).append(",").append(rs.getString("Back")).append(",").append(rs.getString("DeckName")).append(",\n");
+                while (rs.next()) {
+                    writer.append(String.valueOf(rs.getString("Front"))).append(",").append(rs.getString("Back")).append(",").append(rs.getString("DeckName")).append(",\n");
+                }
+
+                System.out.println("CSV export successful");
+            } catch (Exception e) {
+                throw new RuntimeException("CSV export failed " + e.getMessage());
+            } finally {
+                closePrepStmt(jdbcprepstmt);
             }
-
-            System.out.println("CSV export successful");
-        } catch (Exception e) {
-            throw new RuntimeException("CSV export failed " + e.getMessage());
-        } finally {
-            closePrepStmt(jdbcprepstmt);
         }
     }
 
-    protected void exportToJSON(String deck) throws SQLException {
+    protected void exportToJSON(String deck, File file) throws SQLException {
         List<Map<String, Object>> cardList = new ArrayList<>();
         PreparedStatement jdbcprepstmt;
         ResultSet rs;
@@ -322,8 +322,10 @@ public class FlashcardDAO {
             }
 
             Gson gson = new GsonBuilder().setPrettyPrinting().create();
-            try (FileWriter writer = new FileWriter("deck_cards.json")) {
-                gson.toJson(cardList, writer);
+            if (file != null) {
+                try (FileWriter writer = new FileWriter(file)) {
+                    gson.toJson(cardList, writer);
+                }
             }
 
             System.out.println("JSON export successful");
@@ -348,7 +350,7 @@ public class FlashcardDAO {
                 String[] data = line.split(",");
                 if (data.length == 3) {
                     createCard(data[0], data[1], data[2]);
-                    if(getDeckID(data[2]).isEmpty()) {
+                    if (getDeckID(data[2]).isEmpty()) {
                         createDeck(data[2]);
                     }
                     System.out.println("Front: " + data[0] + ", Back: " + data[1] + ", DeckName: " + data[2]);

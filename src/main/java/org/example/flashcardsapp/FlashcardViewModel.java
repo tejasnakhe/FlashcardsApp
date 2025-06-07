@@ -1,5 +1,6 @@
 package org.example.flashcardsapp;
 
+import java.io.File;
 import java.sql.SQLException;
 import java.util.List;
 
@@ -50,15 +51,15 @@ public class FlashcardViewModel {
         dao.resetReviewStatus(toggle, deckname);
     }
 
-    protected void exportToCSV(String deck) throws SQLException {
-        dao.exportToCSV(deck);
+    protected void exportToCSV(String deck, File file) throws SQLException {
+        dao.exportToCSV(deck, file);
     }
 
     protected void importFromCSV(String filename) throws SQLException {
         dao.importFromCSV(filename);
     }
 
-    protected void exportToJSON(String deck) throws SQLException {
-        dao.exportToJSON(deck);
+    protected void exportToJSON(String deck, File file) throws SQLException {
+        dao.exportToJSON(deck, file);
     }
 }

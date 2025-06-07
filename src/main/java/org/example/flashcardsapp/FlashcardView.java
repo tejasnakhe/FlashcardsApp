@@ -11,6 +11,7 @@ import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
+import javafx.stage.FileChooser;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
@@ -26,6 +27,7 @@ public class FlashcardView {
     private ObservableList<String> deckList;
     private Map<String, BorderPane> cardMap;
     private int currentCard = 0;
+    private java.io.File selectedFile = null;
 
     public FlashcardView(FlashcardViewModel viewModel) {
         this.viewModel = viewModel;
@@ -42,24 +44,8 @@ public class FlashcardView {
         Button cardManagement = createButton("Manage Cards", 300, 30);
         cardManagementWindow(primaryStage, cardManagement);
 
-        Button exportDeck = createButton("Export Deck", 300, 30);
-        exportDeck.setOnAction(_ -> {
-            try {
-                viewModel.exportToCSV("Colors");
-                viewModel.exportToJSON("Colors");
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
-        });
-
-        Button importDeck = createButton("Import Deck", 300, 30);
-        importDeck.setOnAction(_ -> {
-            try {
-                viewModel.importFromCSV("deck_cards.csv");
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        Button editManagement = createButton("Manage Decks", 300, 30);
+        editManagementWindow(primaryStage, editManagement);
 
         Button exitProgram = createButton("Exit", 300, 30);
         exitProgram.setOnAction(_ -> primaryStage.close());
@@ -82,7 +68,7 @@ public class FlashcardView {
         });
 
         Region spacer = createRegion();
-        vbox.getChildren().addAll(spacer, createNewCard, cardManagement, exportDeck, importDeck, reset, exitProgram);
+        vbox.getChildren().addAll(spacer, createNewCard, cardManagement, editManagement, reset, exitProgram);
 
         return vbox;
     }
@@ -226,6 +212,105 @@ public class FlashcardView {
         manageButton.setOnAction(_ -> {
             Stage window = createWindow(primaryStage, "Manage Cards", scrollPane);
             exitButton.setOnAction(_ -> window.close());
+        });
+    }
+
+    private void editManagementWindow(Stage primaryStage, Button manageButton) {
+        VBox vbox = createVBox();
+        Button exitButton = createButton("Exit", 300, 35);
+
+        Button exportDeck = createButton("Export Deck", 300, 30);
+        exportDeck.setOnAction(_ -> {
+            exportWindow(primaryStage);
+        });
+
+        Button importDeck = createButton("Import Deck", 300, 30);
+        importDeck.setOnAction(_ -> {
+            try {
+                viewModel.importFromCSV("deck_cards.csv");
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        vbox.getChildren().addAll(exportDeck, importDeck, exitButton);
+
+        manageButton.setOnAction(_ -> {
+            Stage window = createWindow(primaryStage, "Manage Decks", vbox);
+            exitButton.setOnAction(_ -> window.close());
+        });
+    }
+
+    private void exportWindow(Stage primaryStage) {
+        GridPane grid = createGrid();
+        Button cancelButton = createButton("Cancel", 150, 30);
+
+        Label formatLabel = new Label("Export Format: ");
+        ComboBox<String> formatBox = new ComboBox<>();
+        formatBox.getItems().addAll("CSV", "JSON");
+        formatBox.setValue("CSV");
+
+        Label filePathLabel = new Label("No location selected");
+        Button chooseLocationButton = createButton("Choose Location", 150, 30);
+        Button exportDeck = createButton("Export", 150, 30);
+
+        grid.add(formatLabel, 0, 0);
+        grid.add(formatBox, 1, 0);
+        grid.add(filePathLabel, 0, 1);
+        grid.add(chooseLocationButton, 1, 1);
+        grid.add(exportDeck, 0, 5);
+        grid.add(cancelButton, 1, 5);
+
+        Stage window = createWindow(primaryStage, "Export Deck", grid);
+        cancelButton.setOnAction(_ -> window.close());
+
+        // Button to allow users to select a file location
+        chooseLocationButton.setOnAction(_ -> {
+            FileChooser fileChooser = new FileChooser();
+            fileChooser.setTitle("Select Save Location");
+
+            // Apply file extension based on selected format
+            String selectedFormat = formatBox.getValue();
+            String extension = selectedFormat.equals("CSV") ? ".csv" : ".json";
+
+            if ("CSV".equals(selectedFormat)) {
+                fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV Files", "*.csv"));
+            } else {
+                fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("JSON Files", "*.json"));
+            }
+
+            // Let user select file location
+            Stage saveWindow = new Stage();
+            selectedFile = fileChooser.showSaveDialog(saveWindow);
+
+            if (selectedFile != null) {
+                if (!selectedFile.getName().endsWith(extension)) {
+                    selectedFile = new java.io.File(selectedFile.getAbsolutePath() + extension);
+                }
+
+                filePathLabel.setText("Selected: " + selectedFile.getAbsolutePath());
+                saveWindow.close();
+            }
+        });
+
+        // Export function runs only if a location has been selected
+        exportDeck.setOnAction(_ -> {
+            if (selectedFile != null) {
+                try {
+                    String selectedFormat = formatBox.getValue();
+                    if ("CSV".equals(selectedFormat)) {
+                        viewModel.exportToCSV("Colors", selectedFile);
+                    } else {
+                        viewModel.exportToJSON("Colors", selectedFile);
+                    }
+                    System.out.println("Export successful to: " + selectedFile.getAbsolutePath());
+                    window.close();
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
+            } else {
+                System.out.println("Please select a location first.");
+            }
         });
     }
 
