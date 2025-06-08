@@ -44,8 +44,8 @@ public class FlashcardView {
         Button cardManagement = createButton("Manage Cards", 300, 30);
         cardManagementWindow(primaryStage, cardManagement);
 
-        Button editManagement = createButton("Manage Decks", 300, 30);
-        editManagementWindow(primaryStage, editManagement);
+        Button deckManagement = createButton("Manage Decks", 300, 30);
+        deckManagementWindow(primaryStage, deckManagement);
 
         Button exitProgram = createButton("Exit", 300, 30);
         exitProgram.setOnAction(_ -> primaryStage.close());
@@ -68,7 +68,7 @@ public class FlashcardView {
         });
 
         Region spacer = createRegion();
-        vbox.getChildren().addAll(spacer, createNewCard, cardManagement, editManagement, reset, exitProgram);
+        vbox.getChildren().addAll(spacer, createNewCard, cardManagement, deckManagement, reset, exitProgram);
 
         return vbox;
     }
@@ -215,9 +215,9 @@ public class FlashcardView {
         });
     }
 
-    private void editManagementWindow(Stage primaryStage, Button manageButton) {
+    private void deckManagementWindow(Stage primaryStage, Button manageButton) {
         VBox vbox = createVBox();
-        Button exitButton = createButton("Exit", 300, 35);
+        Button exitButton = createButton("Exit", 300, 30);
 
         Button exportDeck = createButton("Export Deck", 300, 30);
         exportDeck.setOnAction(_ -> {
@@ -226,11 +226,7 @@ public class FlashcardView {
 
         Button importDeck = createButton("Import Deck", 300, 30);
         importDeck.setOnAction(_ -> {
-            try {
-                viewModel.importFromCSV("deck_cards.csv");
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
+            importWindow(primaryStage);
         });
 
         vbox.getChildren().addAll(exportDeck, importDeck, exitButton);
@@ -310,6 +306,64 @@ public class FlashcardView {
                 }
             } else {
                 System.out.println("Please select a location first.");
+            }
+        });
+    }
+
+    private void importWindow(Stage primaryStage) {
+        GridPane grid = createGrid();
+        Button cancelButton = createButton("Cancel", 150, 30);
+
+        Label filePathLabel = new Label("No File selected");
+        Button chooseLocationButton = createButton("Choose File", 150, 30);
+        Button importDeck = createButton("Import", 150, 30);
+
+        grid.add(filePathLabel, 0, 1);
+        grid.add(chooseLocationButton, 0, 2);
+        grid.add(importDeck, 0, 5);
+        grid.add(cancelButton, 1, 5);
+
+        Stage window = createWindow(primaryStage, "Export Deck", grid);
+        cancelButton.setOnAction(_ -> {
+            selectedFile = null;
+            window.close();
+        });
+
+        chooseLocationButton.setOnAction(_ -> {
+            FileChooser fileChooser = new FileChooser();
+            fileChooser.setTitle("Select File");
+
+            fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV Files", "*.csv"));
+            fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("JSON Files", "*.json"));
+
+            // Let user select file
+            Stage openWindow = new Stage();
+            selectedFile = fileChooser.showOpenDialog(openWindow);
+
+            if (selectedFile != null) {
+                filePathLabel.setText("Selected File: " + selectedFile.getAbsolutePath());
+                openWindow.close();
+            }
+        });
+
+        // Import function runs only if a file has been selected
+        importDeck.setOnAction(_ -> {
+            if (selectedFile != null) {
+                try {
+                    viewModel.importFromCSV(selectedFile);
+                    String selectedFormat = selectedFile.getAbsolutePath();
+                    if (selectedFormat.contains("CSV") || selectedFormat.contains("csv")) {
+                        viewModel.importFromCSV(selectedFile);
+                    } else {
+                        viewModel.importFromJSON(selectedFile);
+                    }
+                    System.out.println("Imported deck successfully from: " + selectedFile.getAbsolutePath());
+                    window.close();
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
+            } else {
+                System.out.println("Please select a file to import.");
             }
         });
     }

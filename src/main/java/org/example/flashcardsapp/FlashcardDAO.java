@@ -2,6 +2,8 @@ package org.example.flashcardsapp;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.reflect.TypeToken;
+import java.lang.reflect.Type;
 
 import java.io.*;
 import java.sql.*;
@@ -325,8 +327,8 @@ public class FlashcardDAO {
         }
     }
 
-    protected void importFromCSV(String fileName) {
-        try (BufferedReader reader = new BufferedReader(new FileReader(fileName))) {
+    protected void importFromCSV(File file) {
+        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
             String line;
             boolean isHeader = true;
 
@@ -344,6 +346,25 @@ public class FlashcardDAO {
                     }
                     System.out.println("Front: " + data[0] + ", Back: " + data[1] + ", DeckName: " + data[2]);
                 }
+            }
+        } catch (IOException | SQLException e) {
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
+    protected void importFromJSON(File file) {
+        Gson gson = new GsonBuilder().excludeFieldsWithoutExposeAnnotation().create();
+
+        try (FileReader reader = new FileReader(file)) {
+            Type listType = new TypeToken<List<Flashcard>>() {}.getType();
+            List<Flashcard> flashcards = gson.fromJson(reader, listType);
+
+            for (Flashcard flashcard : flashcards) {
+                createCard(flashcard.getFront(), flashcard.getBack(), flashcard.getDeckName());
+                if (getDeckID(flashcard.getDeckName()).isEmpty()) {
+                    createDeck(flashcard.getDeckName());
+                }
+                System.out.println("Front: " + flashcard.getFront() + ", Back: " + flashcard.getBack() + ", DeckName: " + flashcard.getDeckName());
             }
         } catch (IOException | SQLException e) {
             throw new RuntimeException(e.getMessage());

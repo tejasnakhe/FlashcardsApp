@@ -1,11 +1,18 @@
 package org.example.flashcardsapp;
 
+import com.google.gson.annotations.Expose;
+import com.google.gson.annotations.SerializedName;
+
 import java.time.LocalDate;
 
 public class Flashcard {
     private final String cardID;
-    private String front;
-    private String back;
+    @Expose
+    @SerializedName("Front") private String front;
+    @Expose
+    @SerializedName("Back") private String back;
+    @Expose
+    @SerializedName("DeckName") private String deckName;
     int lastReviewInterval;
     double stability;
     double difficulty;
@@ -40,6 +47,14 @@ public class Flashcard {
 
     public void setBack(String back) {
         this.back = back;
+    }
+
+    public String getDeckName() {
+        return deckName;
+    }
+
+    public void setDeckName(String deckName) {
+        this.deckName = deckName;
     }
 
     public static void updateFlashcard(Flashcard card, int recallQuality) {

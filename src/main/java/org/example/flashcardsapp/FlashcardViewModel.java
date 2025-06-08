@@ -55,11 +55,15 @@ public class FlashcardViewModel {
         dao.exportToCSV(deck, file);
     }
 
-    protected void importFromCSV(String filename) throws SQLException {
-        dao.importFromCSV(filename);
+    protected void importFromCSV(File file) throws SQLException {
+        dao.importFromCSV(file);
     }
 
     protected void exportToJSON(String deck, File file) throws SQLException {
         dao.exportToJSON(deck, file);
+    }
+
+    protected void importFromJSON(File file) throws SQLException {
+        dao.importFromJSON(file);
     }
 }

@@ -6,6 +6,6 @@ module org.example.flashcardsapp {
     requires mysql.connector.j;
     requires com.google.gson;
 
-    opens org.example.flashcardsapp to javafx.fxml;
+    opens org.example.flashcardsapp to javafx.fxml, com.google.gson;
     exports org.example.flashcardsapp;
 }
