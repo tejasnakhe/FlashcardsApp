@@ -217,7 +217,23 @@ public class FlashcardView {
 
     private void deckManagementWindow(Stage primaryStage, Button manageButton) {
         VBox vbox = createVBox();
-        Button exitButton = createButton("Exit", 300, 30);
+        Button closeButton = createButton("Close", 200, 35);
+
+        if (!deckList.isEmpty()) {
+            for (String deck : deckList) {
+                card = new BorderPane();
+                card.setStyle("-fx-background-color: #eeeeee; " +
+                        "-fx-padding: 15px; " +
+                        "-fx-border-color: #cccccc; " +
+                        "-fx-border-radius: 15px; " +
+                        "-fx-background-radius: 15px;");
+                card.setLeft(new Text(deck));
+                card.setOnMouseClicked(_ -> {
+                    System.out.println("Card clicked");
+                });
+                vbox.getChildren().addFirst(card);
+            }
+        }
 
         Button exportDeck = createButton("Export Deck", 300, 30);
         exportDeck.setOnAction(_ -> {
@@ -229,11 +245,12 @@ public class FlashcardView {
             importWindow(primaryStage);
         });
 
-        vbox.getChildren().addAll(exportDeck, importDeck, exitButton);
+        Region spacer = createRegion();
+        vbox.getChildren().addAll(spacer, closeButton);
 
         manageButton.setOnAction(_ -> {
-            Stage window = createWindow(primaryStage, "Manage Decks", vbox);
-            exitButton.setOnAction(_ -> window.close());
+            Stage window = createWindow(primaryStage, "Manage Decks", vbox, 375, 450);
+            closeButton.setOnAction(_ -> window.close());
         });
     }
 
