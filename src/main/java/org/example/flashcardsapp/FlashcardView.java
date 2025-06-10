@@ -217,7 +217,7 @@ public class FlashcardView {
 
     private void deckManagementWindow(Stage primaryStage, Button manageButton) {
         VBox vbox = createVBox();
-        Button closeButton = createButton("Close", 200, 35);
+        Button closeButton = createButton("Close", 200, 30);
 
         if (!deckList.isEmpty()) {
             for (String deck : deckList) {
@@ -240,13 +240,13 @@ public class FlashcardView {
             exportWindow(primaryStage);
         });
 
-        Button importDeck = createButton("Import Deck", 300, 30);
+        Button importDeck = createButton("Import Deck", 200, 30);
         importDeck.setOnAction(_ -> {
             importWindow(primaryStage);
         });
 
         Region spacer = createRegion();
-        vbox.getChildren().addAll(spacer, closeButton);
+        vbox.getChildren().addAll(spacer, importDeck, closeButton);
 
         manageButton.setOnAction(_ -> {
             Stage window = createWindow(primaryStage, "Manage Decks", vbox, 375, 450);
@@ -367,7 +367,6 @@ public class FlashcardView {
         importDeck.setOnAction(_ -> {
             if (selectedFile != null) {
                 try {
-                    viewModel.importFromCSV(selectedFile);
                     String selectedFormat = selectedFile.getAbsolutePath();
                     if (selectedFormat.contains("CSV") || selectedFormat.contains("csv")) {
                         viewModel.importFromCSV(selectedFile);

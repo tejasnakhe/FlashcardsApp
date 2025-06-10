@@ -3,6 +3,7 @@ package org.example.flashcardsapp;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
+
 import java.lang.reflect.Type;
 
 import java.io.*;
@@ -71,6 +72,10 @@ public class FlashcardDAO {
             jdbcprepstmt.setString(2, cardId);
 
             jdbcprepstmt.executeUpdate();
+            jdbcconn.commit();
+        } catch (Exception e) {
+            jdbcconn.rollback();
+            throw new RuntimeException(e);
         } finally {
             closePrepStmt(jdbcprepstmt);
         }
@@ -277,12 +282,14 @@ public class FlashcardDAO {
             rs = jdbcprepstmt.executeQuery();
 
             if (file != null) {
-                FileWriter writer = new FileWriter(file);
+                FileWriter writer = new FileWriter(file, true);
                 writer.append("Front,Back,DeckName\n");
 
                 while (rs.next()) {
                     writer.append(String.valueOf(rs.getString("Front"))).append(",").append(rs.getString("Back")).append(",").append(rs.getString("DeckName")).append(",\n");
                 }
+                writer.flush();
+                writer.close();
             }
         } catch (Exception e) {
             throw new RuntimeException("CSV export failed " + e.getMessage());
@@ -340,10 +347,10 @@ public class FlashcardDAO {
 
                 String[] data = line.split(",");
                 if (data.length == 3) {
-                    createCard(data[0], data[1], data[2]);
                     if (getDeckID(data[2]).isEmpty()) {
                         createDeck(data[2]);
                     }
+                    createCard(data[0], data[1], data[2]);
                     System.out.println("Front: " + data[0] + ", Back: " + data[1] + ", DeckName: " + data[2]);
                 }
             }
@@ -356,14 +363,15 @@ public class FlashcardDAO {
         Gson gson = new GsonBuilder().excludeFieldsWithoutExposeAnnotation().create();
 
         try (FileReader reader = new FileReader(file)) {
-            Type listType = new TypeToken<List<Flashcard>>() {}.getType();
+            Type listType = new TypeToken<List<Flashcard>>() {
+            }.getType();
             List<Flashcard> flashcards = gson.fromJson(reader, listType);
 
             for (Flashcard flashcard : flashcards) {
-                createCard(flashcard.getFront(), flashcard.getBack(), flashcard.getDeckName());
                 if (getDeckID(flashcard.getDeckName()).isEmpty()) {
                     createDeck(flashcard.getDeckName());
                 }
+                createCard(flashcard.getFront(), flashcard.getBack(), flashcard.getDeckName());
                 System.out.println("Front: " + flashcard.getFront() + ", Back: " + flashcard.getBack() + ", DeckName: " + flashcard.getDeckName());
             }
         } catch (IOException | SQLException e) {
