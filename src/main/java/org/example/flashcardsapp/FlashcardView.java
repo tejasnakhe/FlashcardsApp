@@ -17,6 +17,7 @@ import javafx.stage.Stage;
 
 import java.sql.SQLException;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 
 public class FlashcardView {
     private BorderPane card;
@@ -118,7 +119,9 @@ public class FlashcardView {
         deckListMenu.getItems().add("Create New...");
         deckListMenu.setOnAction(_ -> {
             if ("Create New...".equals(deckListMenu.getValue())) {
-                createNewDeckWindow(primaryStage, deckListMenu);
+                createNewDeckWindow(primaryStage, deckList);
+                deckListMenu.getItems().remove("Create New...");
+                deckListMenu.getItems().add("Create New...");
             }
         });
 
@@ -161,8 +164,9 @@ public class FlashcardView {
         cancelButton.setOnAction(_ -> window.close());
     }
 
-    private void createNewDeckWindow(Stage primaryStage, ComboBox<String> deckList) {
+    private void createNewDeckWindow(Stage primaryStage, ObservableList<String> deckList) {
         GridPane grid = createGrid();
+        AtomicReference<String> newDeck = new AtomicReference<>("");
 
         Button acceptButton = createButton("Accept", 75, 25);
         Button cancelButton = createButton("Cancel", 75, 25);
@@ -178,16 +182,15 @@ public class FlashcardView {
 
         Stage window = createWindow(primaryStage, "Create New Deck", grid);
 
-        acceptButton.setOnAction(_ -> {
-            String newDeck = deckNameText.getText().trim();
-            if (!newDeck.isEmpty() && !deckList.getItems().contains(newDeck)) {
+        acceptButton.setOnAction(click -> {
+            newDeck.set(deckNameText.getText().trim());
+            if (!newDeck.get().isEmpty()) {
                 try {
-                    viewModel.createNewDeck(newDeck);
+                    viewModel.createNewDeck(newDeck.get());
+                    deckList.add(newDeck.get());
                 } catch (SQLException e) {
                     throw new RuntimeException(e);
                 }
-                deckList.getItems().add(deckList.getItems().size() - 1, newDeck); // Add before "Add new item..."
-                deckList.setValue(newDeck); // Select newly added item
             }
             window.close();
         });
@@ -229,15 +232,15 @@ public class FlashcardView {
                         "-fx-background-radius: 15px;");
                 card.setLeft(new Text(deck));
                 card.setOnMouseClicked(_ -> {
-                    System.out.println("Card clicked");
+                    selectedDeckManagementWindow(primaryStage, deck);
                 });
                 vbox.getChildren().addFirst(card);
             }
         }
 
-        Button exportDeck = createButton("Export Deck", 300, 30);
-        exportDeck.setOnAction(_ -> {
-            exportWindow(primaryStage);
+        Button createDeck = createButton("Create New Deck", 200, 30);
+        createDeck.setOnAction(_ -> {
+            createNewDeckWindow(primaryStage, deckList);
         });
 
         Button importDeck = createButton("Import Deck", 200, 30);
@@ -246,7 +249,7 @@ public class FlashcardView {
         });
 
         Region spacer = createRegion();
-        vbox.getChildren().addAll(spacer, importDeck, closeButton);
+        vbox.getChildren().addAll(spacer, createDeck, importDeck, closeButton);
 
         manageButton.setOnAction(_ -> {
             Stage window = createWindow(primaryStage, "Manage Decks", vbox, 375, 450);
@@ -254,7 +257,23 @@ public class FlashcardView {
         });
     }
 
-    private void exportWindow(Stage primaryStage) {
+    private void selectedDeckManagementWindow(Stage primaryStage, String deckname) {
+        VBox vbox = createVBox();
+        Button closeButton = createButton("Close", 200, 30);
+
+        Button exportDeck = createButton("Export to File", 300, 30);
+        exportDeck.setOnAction(_ -> {
+            exportWindow(primaryStage, deckname);
+        });
+
+        Region spacer = createRegion();
+        vbox.getChildren().addAll(spacer, exportDeck, closeButton);
+
+        Stage window = createWindow(primaryStage, "Manage " + deckname, vbox, 375, 450);
+        closeButton.setOnAction(_ -> window.close());
+    }
+
+    private void exportWindow(Stage primaryStage, String deckname) {
         GridPane grid = createGrid();
         Button cancelButton = createButton("Cancel", 150, 30);
 
@@ -312,9 +331,9 @@ public class FlashcardView {
                 try {
                     String selectedFormat = formatBox.getValue();
                     if ("CSV".equals(selectedFormat)) {
-                        viewModel.exportToCSV("Colors", selectedFile);
+                        viewModel.exportToCSV(deckname, selectedFile);
                     } else {
-                        viewModel.exportToJSON("Colors", selectedFile);
+                        viewModel.exportToJSON(deckname, selectedFile);
                     }
                     System.out.println("Export successful to: " + selectedFile.getAbsolutePath());
                     window.close();
@@ -447,7 +466,9 @@ public class FlashcardView {
         deckListMenu.getItems().add("Create New...");
         deckListMenu.setOnAction(_ -> {
             if ("Create New...".equals(deckListMenu.getValue())) {
-                createNewDeckWindow(primaryStage, deckListMenu);
+                createNewDeckWindow(primaryStage, deckList);
+                deckListMenu.getItems().remove("Create New...");
+                deckListMenu.getItems().add("Create New...");
             }
         });
 

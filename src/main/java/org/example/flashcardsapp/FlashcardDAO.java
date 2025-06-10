@@ -57,6 +57,10 @@ public class FlashcardDAO {
             jdbcprepstmt.setString(2, name);
 
             jdbcprepstmt.executeUpdate();
+            jdbcconn.commit();
+        } catch (Exception e) {
+            jdbcconn.rollback();
+            throw new RuntimeException(e);
         } finally {
             closePrepStmt(jdbcprepstmt);
         }
