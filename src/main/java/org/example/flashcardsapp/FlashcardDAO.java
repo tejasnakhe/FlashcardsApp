@@ -97,7 +97,6 @@ public class FlashcardDAO {
             ResultSet jdbcrs = jdbcprepstmt.executeQuery();
             while (jdbcrs.next()) {
                 deckID = jdbcrs.getString("DeckID");
-                commitAction();
             }
         } finally {
             closePrepStmt(jdbcprepstmt);
@@ -121,7 +120,6 @@ public class FlashcardDAO {
             ResultSet jdbcrs = jdbcprepstmt.executeQuery();
             while (jdbcrs.next()) {
                 card.add(new Flashcard(jdbcrs.getString("CardID"), jdbcrs.getString("Front"), jdbcrs.getString("Back")));
-                commitAction();
             }
         } finally {
             closePrepStmt(jdbcprepstmt);
@@ -180,7 +178,6 @@ public class FlashcardDAO {
 
             while (jdbcrs.next()) {
                 card.add(new Flashcard(jdbcrs.getString("CardID"), jdbcrs.getString("Front"), jdbcrs.getString("Back")));
-                commitAction();
             }
         } catch (SQLException e) {
             throw new RuntimeException(e);
@@ -198,7 +195,6 @@ public class FlashcardDAO {
 
             while (jdbcrs.next()) {
                 card.add(jdbcrs.getString("DeckName"));
-                commitAction();
             }
         } catch (SQLException e) {
             throw new RuntimeException(e);
@@ -246,13 +242,32 @@ public class FlashcardDAO {
             jdbcprepstmt.setString(1, cardid);
 
             jdbcprepstmt.executeUpdate();
+            jdbcconn.commit();
+        } catch (Exception e) {
+            jdbcconn.rollback();
+            throw new RuntimeException(e);
         } finally {
             closePrepStmt(jdbcprepstmt);
         }
     }
 
-    protected void commitAction() throws SQLException {
-        jdbcconn.commit();
+    protected void deleteDeck(String deckname)
+            throws SQLException {
+        String deleteSQL = "Delete from Decks where DeckID = ?";
+        PreparedStatement jdbcprepstmt = null;
+
+        try {
+            jdbcprepstmt = jdbcconn.prepareStatement(deleteSQL);
+            jdbcprepstmt.setString(1, getDeckID(deckname));
+
+            jdbcprepstmt.executeUpdate();
+            jdbcconn.commit();
+        } catch (Exception e) {
+            jdbcconn.rollback();
+            throw new RuntimeException(e);
+        } finally {
+            closePrepStmt(jdbcprepstmt);
+        }
     }
 
     protected void resetReviewStatus(Boolean toggle, String deckname) throws SQLException {
@@ -264,8 +279,11 @@ public class FlashcardDAO {
                 jdbcprepstmt = jdbcconn.prepareStatement("update Cards set isReviewable = 1 where deck = ?");
             }
             jdbcprepstmt.setString(1, deckname);
-            jdbcconn.commit();
             jdbcprepstmt.executeUpdate();
+            jdbcconn.commit();
+        } catch (Exception e) {
+            jdbcconn.rollback();
+            throw new RuntimeException(e);
         } finally {
             closePrepStmt(jdbcprepstmt);
         }

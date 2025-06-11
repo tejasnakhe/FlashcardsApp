@@ -36,8 +36,17 @@ public class FlashcardView {
 
     public VBox initializeMainWindow(Stage primaryStage) {
         deckList = FXCollections.observableArrayList(viewModel.getDeckList());
+        availableCards = FXCollections.observableArrayList(viewModel.getAvailableCards());
         cardMap = new HashMap<>();
         VBox vbox = createVBox();
+
+        if (!deckList.isEmpty()) {
+            buildDeckCards(primaryStage, vbox);
+        }
+
+        deckList.addListener((ListChangeListener<String>) _ -> {
+            buildDeckCards(primaryStage, vbox);
+        });
 
         Button createNewCard = createButton("Create New", 300, 30);
         createNewCard.setOnAction(_ -> createNewCardWindow(vbox));
@@ -51,10 +60,7 @@ public class FlashcardView {
         Button exitProgram = createButton("Exit", 300, 30);
         exitProgram.setOnAction(_ -> primaryStage.close());
 
-        if (!deckList.isEmpty()) {
-            buildDeckCards(primaryStage, vbox);
-        }
-
+        // For Development testing only. To be removed in Production.
         Button reset = createButton("Reset", 300, 30);
         reset.setOnAction(_ -> {
             try {
@@ -100,6 +106,7 @@ public class FlashcardView {
             }
 
             vbox.getChildren().addFirst(card);
+            vbox.layout();
             cardMap.put(deck, card);
         }
     }
@@ -198,8 +205,6 @@ public class FlashcardView {
     }
 
     private void cardManagementWindow(Stage primaryStage, Button manageButton) {
-        availableCards = FXCollections.observableArrayList(viewModel.getAvailableCards());
-
         VBox vbox = createVBox();
         exitButton = createButton("Exit", 125, 35);
 
@@ -262,14 +267,22 @@ public class FlashcardView {
         Button closeButton = createButton("Close", 200, 30);
 
         Button exportDeck = createButton("Export to File", 300, 30);
-        exportDeck.setOnAction(_ -> {
-            exportWindow(primaryStage, deckname);
-        });
+        exportDeck.setOnAction(_ -> exportWindow(primaryStage, deckname));
+
+        Button deleteDeck = createButton("Delete Deck", 300, 30);
 
         Region spacer = createRegion();
-        vbox.getChildren().addAll(spacer, exportDeck, closeButton);
+        vbox.getChildren().addAll(spacer, deleteDeck, exportDeck, closeButton);
 
         Stage window = createWindow(primaryStage, "Manage " + deckname, vbox, 375, 450);
+        deleteDeck.setOnAction(_ -> {
+            try {
+                viewModel.deleteDeck(deckname);
+                window.close();
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        });
         closeButton.setOnAction(_ -> window.close());
     }
 

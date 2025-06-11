@@ -39,6 +39,10 @@ public class FlashcardViewModel {
         dao.deleteCard(cardid);
     }
 
+    protected void deleteDeck(String deckname) throws SQLException {
+        dao.deleteDeck(deckname);
+    }
+
     protected List<Flashcard> getReviewableCardInfo(String deckname) throws SQLException {
         return dao.getReviewableCardInfo(deckname);
     }
