@@ -26,6 +26,7 @@ public class FlashcardView {
     private List<Flashcard> reviewableCards;
     private ObservableList<Flashcard> availableCards;
     private ObservableList<String> deckList;
+    private final ObservableList<Node> cardBox = FXCollections.observableArrayList();
     private Map<String, BorderPane> cardMap;
     private int currentCard = 0;
     private java.io.File selectedFile = null;
@@ -39,14 +40,21 @@ public class FlashcardView {
         availableCards = FXCollections.observableArrayList(viewModel.getAvailableCards());
         cardMap = new HashMap<>();
         VBox vbox = createVBox();
+        cardBox.add(vbox);
+
+        deckList.addListener((ListChangeListener<String>) change -> {
+            while (change.next()) {
+                System.out.println("Listener Called");
+                for (Node box : cardBox) {
+                    buildDeckCards(primaryStage, (VBox) box);
+                    System.out.println("VBox contents: " + ((VBox) box).getChildren());
+                }
+            }
+        });
 
         if (!deckList.isEmpty()) {
-            buildDeckCards(primaryStage, vbox);
+            deckList.add(deckList.removeLast());
         }
-
-        deckList.addListener((ListChangeListener<String>) _ -> {
-            buildDeckCards(primaryStage, vbox);
-        });
 
         Button createNewCard = createButton("Create New", 300, 30);
         createNewCard.setOnAction(_ -> createNewCardWindow(vbox));
@@ -77,37 +85,42 @@ public class FlashcardView {
         Region spacer = createRegion();
         vbox.getChildren().addAll(spacer, createNewCard, cardManagement, deckManagement, reset, exitProgram);
 
+        deckList.forEach(deck -> {
+            for (Node node : vbox.getChildren()) {
+                if (node instanceof BorderPane borderPane) {
+                    // Extract deck name from the BorderPane's text node
+                    Text textNode = (Text) borderPane.getLeft();
+                    if (textNode.getText().equals(deck)) {
+                        borderPane.setOnMouseClicked(event -> {
+                            try {
+                                reviewWindow(primaryStage, deck);
+                            } catch (SQLException e) {
+                                throw new RuntimeException(e);
+                            }
+                        });
+                    }
+                }
+            }
+        });
+
         return vbox;
     }
 
     private void buildDeckCards(Stage primaryStage, VBox vbox) {
-        refreshList();
+        vbox.getChildren().removeIf(node -> node instanceof BorderPane);
         for (String deck : deckList) {
-            if (cardMap.containsKey(deck)) {
-                continue;
-            }
             card = new BorderPane();
             card.setStyle("-fx-background-color: #eeeeee; " +
                     "-fx-padding: 15px; " +
                     "-fx-border-color: #cccccc; " +
                     "-fx-border-radius: 15px; " +
                     "-fx-background-radius: 15px;");
-
-            if (updateReviewableCards(deck) != null &&
-                    !updateReviewableCards(deck).isBlank() &&
-                    !Objects.equals(updateReviewableCards(deck), "0")) {
-                card.setOnMouseClicked(_ -> {
-                    try {
-                        reviewWindow(primaryStage, deck);
-                    } catch (SQLException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
-            }
-
+            card.setLeft(new Text(deck));
             vbox.getChildren().addFirst(card);
             vbox.layout();
-            cardMap.put(deck, card);
+            if (!cardMap.containsKey(deck)) {
+                cardMap.put(deck, card);
+            }
         }
     }
 
@@ -126,7 +139,7 @@ public class FlashcardView {
         deckListMenu.getItems().add("Create New...");
         deckListMenu.setOnAction(_ -> {
             if ("Create New...".equals(deckListMenu.getValue())) {
-                createNewDeckWindow(primaryStage, deckList);
+                createNewDeckWindow(primaryStage);
                 deckListMenu.getItems().remove("Create New...");
                 deckListMenu.getItems().add("Create New...");
             }
@@ -171,7 +184,7 @@ public class FlashcardView {
         cancelButton.setOnAction(_ -> window.close());
     }
 
-    private void createNewDeckWindow(Stage primaryStage, ObservableList<String> deckList) {
+    private void createNewDeckWindow(Stage primaryStage) {
         GridPane grid = createGrid();
         AtomicReference<String> newDeck = new AtomicReference<>("");
 
@@ -227,25 +240,9 @@ public class FlashcardView {
         VBox vbox = createVBox();
         Button closeButton = createButton("Close", 200, 30);
 
-        if (!deckList.isEmpty()) {
-            for (String deck : deckList) {
-                card = new BorderPane();
-                card.setStyle("-fx-background-color: #eeeeee; " +
-                        "-fx-padding: 15px; " +
-                        "-fx-border-color: #cccccc; " +
-                        "-fx-border-radius: 15px; " +
-                        "-fx-background-radius: 15px;");
-                card.setLeft(new Text(deck));
-                card.setOnMouseClicked(_ -> {
-                    selectedDeckManagementWindow(primaryStage, deck);
-                });
-                vbox.getChildren().addFirst(card);
-            }
-        }
-
         Button createDeck = createButton("Create New Deck", 200, 30);
         createDeck.setOnAction(_ -> {
-            createNewDeckWindow(primaryStage, deckList);
+            createNewDeckWindow(primaryStage);
         });
 
         Button importDeck = createButton("Import Deck", 200, 30);
@@ -255,6 +252,24 @@ public class FlashcardView {
 
         Region spacer = createRegion();
         vbox.getChildren().addAll(spacer, createDeck, importDeck, closeButton);
+        cardBox.add(vbox);
+        if (!deckList.isEmpty()) {
+            deckList.add(deckList.removeLast());
+        }
+
+        deckList.forEach(deck -> {
+            for (Node node : vbox.getChildren()) {
+                if (node instanceof BorderPane borderPane) {
+                    // Extract deck name from the BorderPane's text node
+                    Text textNode = (Text) borderPane.getLeft();
+                    if (textNode.getText().equals(deck)) {
+                        borderPane.setOnMouseClicked(event -> {
+                            selectedDeckManagementWindow(primaryStage, deck);
+                        });
+                    }
+                }
+            }
+        });
 
         manageButton.setOnAction(_ -> {
             Stage window = createWindow(primaryStage, "Manage Decks", vbox, 375, 450);
@@ -278,6 +293,7 @@ public class FlashcardView {
         deleteDeck.setOnAction(_ -> {
             try {
                 viewModel.deleteDeck(deckname);
+                deckList.remove(deckname);
                 window.close();
             } catch (SQLException e) {
                 throw new RuntimeException(e);
@@ -479,7 +495,7 @@ public class FlashcardView {
         deckListMenu.getItems().add("Create New...");
         deckListMenu.setOnAction(_ -> {
             if ("Create New...".equals(deckListMenu.getValue())) {
-                createNewDeckWindow(primaryStage, deckList);
+                createNewDeckWindow(primaryStage);
                 deckListMenu.getItems().remove("Create New...");
                 deckListMenu.getItems().add("Create New...");
             }
