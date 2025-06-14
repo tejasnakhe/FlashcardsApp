@@ -2,6 +2,7 @@ package org.example.flashcardsapp;
 
 import java.io.File;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public class FlashcardViewModel {
@@ -23,8 +24,12 @@ public class FlashcardViewModel {
         return dao.getTotalReviewableCards(deckname);
     }
 
-    protected void setReviewableCards(String cardId) throws SQLException {
-        dao.setReviewableCards(cardId);
+    protected void setReviewableCards(String cardId, LocalDateTime nextReviewDate) throws SQLException {
+        dao.setReviewableCards(cardId, nextReviewDate);
+    }
+
+    protected void updateReviewStatus(String cardId) throws SQLException {
+        dao.updateReviewableStatus(cardId);
     }
 
     protected List<Flashcard> getAvailableCards() {

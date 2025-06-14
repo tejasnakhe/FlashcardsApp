@@ -53,27 +53,6 @@ public class FlashcardView {
             }
         });
 
-        if (!deckList.isEmpty()) {
-            refreshList();
-            deckList.forEach(deck -> {
-                for (Node node : vbox.getChildren()) {
-                    if (node instanceof BorderPane borderPane) {
-                        // Extract deck name from the BorderPane's text node
-                        Text textNode = (Text) borderPane.getLeft();
-                        if (textNode.getText().equals(deck)) {
-                            borderPane.setOnMouseClicked(_ -> {
-                                try {
-                                    reviewWindow(primaryStage, deck);
-                                } catch (SQLException e) {
-                                    throw new RuntimeException(e);
-                                }
-                            });
-                        }
-                    }
-                }
-            });
-        }
-
         Button createNewCard = createButton("Create New", 300, 30);
         createNewCard.setOnAction(_ -> createNewCardWindow(vbox));
 
@@ -101,6 +80,27 @@ public class FlashcardView {
 
         Region spacer = createRegion();
         vbox.getChildren().addAll(spacer, createNewCard, cardManagement, deckManagement, reset, exitProgram);
+
+        if (!deckList.isEmpty()) {
+            refreshList();
+            deckList.forEach(deck -> {
+                for (Node node : vbox.getChildren()) {
+                    if (node instanceof BorderPane borderPane) {
+                        // Extract deck name from the BorderPane's text node
+                        Text textNode = (Text) borderPane.getLeft();
+                        if (textNode.getText().equals(deck)) {
+                            borderPane.setOnMouseClicked(_ -> {
+                                try {
+                                    reviewWindow(primaryStage, deck);
+                                } catch (SQLException e) {
+                                    throw new RuntimeException(e);
+                                }
+                            });
+                        }
+                    }
+                }
+            });
+        }
 
         return vbox;
     }
@@ -556,8 +556,10 @@ public class FlashcardView {
 
         easyButton.setOnAction(_ -> {
             try {
+                reviewableCards.get(currentCard).updateFlashcard(9);
+                System.out.println("Next Review Date: " + reviewableCards.get(currentCard).getNextReviewDate());
                 if (currentCard < reviewableCards.size()) {
-                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getCardID());
+                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getCardID(), reviewableCards.get(currentCard).getNextReviewDate());
                 }
                 currentCard++;
                 showAnswer.setDisable(currentCard >= reviewableCards.size());
@@ -570,8 +572,10 @@ public class FlashcardView {
 
         okayButton.setOnAction(_ -> {
             try {
+                reviewableCards.get(currentCard).updateFlashcard(1);
+                System.out.println("Next Review Date: " + reviewableCards.get(currentCard).getNextReviewDate());
                 if (currentCard < reviewableCards.size()) {
-                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getCardID());
+                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getCardID(), reviewableCards.get(currentCard).getNextReviewDate());
                 }
                 currentCard++;
                 showAnswer.setDisable(currentCard >= reviewableCards.size());
@@ -584,8 +588,10 @@ public class FlashcardView {
 
         hardButton.setOnAction(_ -> {
             try {
+                reviewableCards.get(currentCard).updateFlashcard(-3);
+                System.out.println("Next Review Date: " + reviewableCards.get(currentCard).getNextReviewDate());
                 if (currentCard < reviewableCards.size()) {
-                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getCardID());
+                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getCardID(), reviewableCards.get(currentCard).getNextReviewDate());
                 }
                 currentCard++;
                 showAnswer.setDisable(currentCard >= reviewableCards.size());

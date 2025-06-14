@@ -9,6 +9,8 @@ import java.lang.reflect.Type;
 import java.io.*;
 import java.sql.*;
 import java.util.*;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 public class FlashcardDAO {
     private final Connection jdbcconn;
@@ -150,14 +152,14 @@ public class FlashcardDAO {
         return result;
     }
 
-    protected void setReviewableCards(String cardId)
-            throws SQLException {
-        String updateSQL = "Update Cards set IsReviewable = 0 where CardID = ?";
+    protected void setReviewableCards(String cardId, LocalDateTime nextReviewDate) throws SQLException {
+        String updateSQL = "Update Cards set NextReviewDate = ?, IsReviewable = 0 where CardID = ?";
         PreparedStatement jdbcprepstmt = null;
 
         try {
             jdbcprepstmt = jdbcconn.prepareStatement(updateSQL);
-            jdbcprepstmt.setString(1, cardId);
+            jdbcprepstmt.setString(1, nextReviewDate.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+            jdbcprepstmt.setString(2, cardId);
 
             jdbcprepstmt.executeUpdate();
             jdbcconn.commit();
@@ -166,6 +168,40 @@ public class FlashcardDAO {
             throw new RuntimeException(e);
         } finally {
             closePrepStmt(jdbcprepstmt);
+        }
+    }
+
+    public void updateReviewableStatus(String cardId) throws SQLException {
+        PreparedStatement checkStmt = null;
+        PreparedStatement updateReviewableStmt = null;
+
+        try {
+            // Step 2: Check if NextReviewDate has passed
+            String checkSQL = "SELECT NextReviewDate FROM Cards WHERE CardID = ?";
+            checkStmt = jdbcconn.prepareStatement(checkSQL);
+            checkStmt.setString(1, cardId);
+            ResultSet rs = checkStmt.executeQuery();
+
+            if (rs.next()) {
+                LocalDateTime storedNextReviewDate = LocalDateTime.parse(rs.getString("NextReviewDate"), DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+                boolean isReviewable = LocalDateTime.now().isAfter(storedNextReviewDate);
+
+                // Step 3: Update IsReviewable if necessary
+                String updateReviewableSQL = "UPDATE Cards SET IsReviewable = ? WHERE CardID = ?";
+                updateReviewableStmt = jdbcconn.prepareStatement(updateReviewableSQL);
+                updateReviewableStmt.setBoolean(1, isReviewable);
+                updateReviewableStmt.setString(2, cardId);
+                updateReviewableStmt.executeUpdate();
+            }
+
+            // Commit transaction after successful updates
+            jdbcconn.commit();
+        } catch (SQLException e) {
+            jdbcconn.rollback();
+            throw new RuntimeException(e);
+        } finally {
+            if (checkStmt != null) checkStmt.close();
+            if (updateReviewableStmt != null) updateReviewableStmt.close();
         }
     }
 

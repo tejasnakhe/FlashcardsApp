@@ -3,7 +3,7 @@ package org.example.flashcardsapp;
 import com.google.gson.annotations.Expose;
 import com.google.gson.annotations.SerializedName;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public class Flashcard {
     private final String cardID;
@@ -17,7 +17,7 @@ public class Flashcard {
     double stability;
     double difficulty;
 
-    LocalDate nextReviewDate;
+    LocalDateTime nextReviewDate;
 
     public Flashcard(String cardID, String front, String back) {
         this.cardID = cardID;
@@ -26,7 +26,7 @@ public class Flashcard {
         this.lastReviewInterval = 1;
         this.stability = 2.5;
         this.difficulty = 2.5;
-        this.nextReviewDate = LocalDate.now();
+        this.nextReviewDate = LocalDateTime.now();
     }
 
     public Flashcard(String cardID, String front, String back, String deckName) {
@@ -37,7 +37,7 @@ public class Flashcard {
         this.lastReviewInterval = 1;
         this.stability = 2.5;
         this.difficulty = 2.5;
-        this.nextReviewDate = LocalDate.now();
+        this.nextReviewDate = LocalDateTime.now();
     }
 
     public String getCardID() {
@@ -68,18 +68,22 @@ public class Flashcard {
         this.deckName = deckName;
     }
 
-    public static void updateFlashcard(Flashcard card, int recallQuality) {
-        double newStability = card.stability * (1 + 0.1 * (recallQuality - 3));
-        double newDifficulty = card.difficulty * (1 - 0.1 * (recallQuality - 3));
+    public LocalDateTime getNextReviewDate() {
+        return nextReviewDate;
+    }
+
+    public void updateFlashcard(int recallQuality) {
+        double newStability = this.stability * (1 + 0.1 * (recallQuality - 3));
+        double newDifficulty = this.difficulty * (1 - 0.1 * (recallQuality - 3));
 
         newStability = Math.max(1.0, newStability);
         newDifficulty = Math.max(1.3, newDifficulty);
 
-        int newInterval = (int) (card.lastReviewInterval * newStability);
+        int newInterval = (int) (this.lastReviewInterval * newStability * 5);
 
-        card.stability = newStability;
-        card.difficulty = newDifficulty;
-        card.lastReviewInterval = newInterval;
-        card.nextReviewDate = LocalDate.now().plusDays(newInterval);
+        this.stability = newStability;
+        this.difficulty = newDifficulty;
+        this.lastReviewInterval = newInterval;
+        this.nextReviewDate = LocalDateTime.now().plusMinutes(newInterval);
     }
 }
