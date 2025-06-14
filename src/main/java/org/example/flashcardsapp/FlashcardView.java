@@ -18,8 +18,7 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 
 public class FlashcardView {
-    private BorderPane card;
-    private Button exitButton;
+    private Button closeButton;
     private final FlashcardViewModel viewModel;
     private List<Flashcard> reviewableCards;
     private ObservableList<Flashcard> availableCards;
@@ -62,7 +61,7 @@ public class FlashcardView {
                         // Extract deck name from the BorderPane's text node
                         Text textNode = (Text) borderPane.getLeft();
                         if (textNode.getText().equals(deck)) {
-                            borderPane.setOnMouseClicked(event -> {
+                            borderPane.setOnMouseClicked(_ -> {
                                 try {
                                     reviewWindow(primaryStage, deck);
                                 } catch (SQLException e) {
@@ -92,7 +91,6 @@ public class FlashcardView {
         reset.setOnAction(_ -> {
             try {
                 for (String deck : deckList) {
-                    card = cardMap.get(deck);
                     viewModel.resetReviewStatus(!Objects.equals(updateReviewableCards(deck), "0") && !updateReviewableCards(deck).isBlank(), deck);
                     updateReviewableCards(deck);
                 }
@@ -110,7 +108,7 @@ public class FlashcardView {
     private void buildDeckCards(VBox vbox) throws SQLException {
         vbox.getChildren().removeIf(node -> node instanceof BorderPane);
         for (String deck : deckList) {
-            card = new BorderPane();
+            BorderPane card = new BorderPane();
             card.setStyle("-fx-background-color: #eeeeee; " +
                     "-fx-padding: 15px; " +
                     "-fx-border-color: #cccccc; " +
@@ -139,14 +137,7 @@ public class FlashcardView {
 
         Label deckListLabel = new Label("Deck");
         ComboBox<String> deckListMenu = new ComboBox<>(deckList);
-        deckListMenu.getItems().add("Create New...");
-        deckListMenu.setOnAction(_ -> {
-            if ("Create New...".equals(deckListMenu.getValue())) {
-                createNewDeckWindow(primaryStage);
-                deckListMenu.getItems().remove("Create New...");
-                deckListMenu.getItems().add("Create New...");
-            }
-        });
+        deckListMenu.setValue(deckList.getLast());
 
         Button acceptButton = createButton("Accept", 75, 25);
         Button cancelButton = createButton("Cancel", 75, 25);
@@ -171,13 +162,6 @@ public class FlashcardView {
                 }
                 buildDeckCards(mainWindow);
                 updateReviewableCards(deckListMenu.getValue());
-//                card.setOnMouseClicked(_ -> {
-//                    try {
-//                        reviewWindow(primaryStage, "Default");
-//                    } catch (SQLException e) {
-//                        throw new RuntimeException(e);
-//                    }
-//                });
                 refreshList();
                 window.close();
             } catch (SQLException e) {
@@ -205,7 +189,7 @@ public class FlashcardView {
 
         Stage window = createWindow(primaryStage, "Create New Deck", grid);
 
-        acceptButton.setOnAction(click -> {
+        acceptButton.setOnAction(_ -> {
             newDeck.set(deckNameText.getText().trim());
             if (!newDeck.get().isEmpty()) {
                 try {
@@ -222,7 +206,7 @@ public class FlashcardView {
 
     private void cardManagementWindow(Stage primaryStage, Button manageButton) {
         VBox vbox = createVBox();
-        exitButton = createButton("Exit", 125, 35);
+        closeButton = createButton("Close", 125, 35);
 
         refreshCardWindow(vbox); // Populate UI initially
 
@@ -235,7 +219,7 @@ public class FlashcardView {
 
         manageButton.setOnAction(_ -> {
             Stage window = createWindow(primaryStage, "Manage Cards", scrollPane);
-            exitButton.setOnAction(_ -> window.close());
+            closeButton.setOnAction(_ -> window.close());
         });
     }
 
@@ -244,14 +228,10 @@ public class FlashcardView {
         Button closeButton = createButton("Close", 200, 30);
 
         Button createDeck = createButton("Create New Deck", 200, 30);
-        createDeck.setOnAction(_ -> {
-            createNewDeckWindow(primaryStage);
-        });
+        createDeck.setOnAction(_ -> createNewDeckWindow(primaryStage));
 
         Button importDeck = createButton("Import Deck", 200, 30);
-        importDeck.setOnAction(_ -> {
-            importWindow(primaryStage);
-        });
+        importDeck.setOnAction(_ -> importWindow(primaryStage));
 
         Region spacer = createRegion();
         vbox.getChildren().addAll(spacer, createDeck, importDeck, closeButton);
@@ -264,9 +244,7 @@ public class FlashcardView {
                         // Extract deck name from the BorderPane's text node
                         Text textNode = (Text) borderPane.getLeft();
                         if (textNode.getText().equals(deck)) {
-                            borderPane.setOnMouseClicked(event -> {
-                                selectedDeckManagementWindow(primaryStage, deck);
-                            });
+                            borderPane.setOnMouseClicked(_ -> selectedDeckManagementWindow(primaryStage, deck));
                         }
                     }
                 }
@@ -437,7 +415,7 @@ public class FlashcardView {
     // Function to update the VBox when flashcards change
     private void refreshCardWindow(VBox vbox) {
         Region spacer = createRegion();
-        HBox exitBox = new HBox(spacer, exitButton);
+        HBox exitBox = new HBox(spacer, closeButton);
 
         vbox.getChildren().clear(); // Remove everything
 
@@ -483,7 +461,6 @@ public class FlashcardView {
     // Edit window where changes are made
     private void editWindow(HBox editcard, Flashcard flashcard) {
         Stage primaryStage = (Stage) editcard.getScene().getWindow();
-        ObservableList<String> deckList = FXCollections.observableArrayList(viewModel.getDeckList());
 
         GridPane grid = createGrid();
 
@@ -494,14 +471,7 @@ public class FlashcardView {
 
         Label deckListLabel = new Label("Deck");
         ComboBox<String> deckListMenu = new ComboBox<>(deckList);
-        deckListMenu.getItems().add("Create New...");
-        deckListMenu.setOnAction(_ -> {
-            if ("Create New...".equals(deckListMenu.getValue())) {
-                createNewDeckWindow(primaryStage);
-                deckListMenu.getItems().remove("Create New...");
-                deckListMenu.getItems().add("Create New...");
-            }
-        });
+        deckListMenu.setValue(flashcard.getDeckName());
 
         Button acceptButton = createButton("Accept", 75, 25);
         Button cancelButton = createButton("Cancel", 75, 25);
@@ -542,7 +512,7 @@ public class FlashcardView {
 
     private void reviewWindow(Stage primaryStage, String deckname) throws SQLException {
         reviewableCards = viewModel.getReviewableCardInfo(deckname);
-        card = cardMap.get(deckname);
+        BorderPane card = cardMap.get(deckname);
         List<Button> buttonList = new ArrayList<>();
 
         Label Question = new Label("");
@@ -649,6 +619,7 @@ public class FlashcardView {
     }
 
     protected String updateReviewableCards(String deckname) {
+        BorderPane card = new BorderPane();
         try {
             String result = viewModel.getTotalReviewableCards(deckname);
             card.setLeft(new Text(deckname));

@@ -29,6 +29,17 @@ public class Flashcard {
         this.nextReviewDate = LocalDate.now();
     }
 
+    public Flashcard(String cardID, String front, String back, String deckName) {
+        this.cardID = cardID;
+        this.front = front;
+        this.back = back;
+        this.deckName = deckName;
+        this.lastReviewInterval = 1;
+        this.stability = 2.5;
+        this.difficulty = 2.5;
+        this.nextReviewDate = LocalDate.now();
+    }
+
     public String getCardID() {
         return cardID;
     }

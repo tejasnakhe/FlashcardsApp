@@ -171,13 +171,17 @@ public class FlashcardDAO {
 
     protected List<Flashcard> getAvailableCards() {
         List<Flashcard> card = new ArrayList<>(List.of());
+        String getCards = "SELECT c.CardID, c.Front, c.Back, d.DeckName " +
+                "FROM Cards c " +
+                "JOIN DeckCards dc ON c.CardID = dc.CardID " +
+                "JOIN Decks d ON dc.DeckID = d.DeckID ";
 
         try {
             Statement stmt = jdbcconn.createStatement();
-            ResultSet jdbcrs = stmt.executeQuery("select * from Cards");
+            ResultSet jdbcrs = stmt.executeQuery(getCards);
 
             while (jdbcrs.next()) {
-                card.add(new Flashcard(jdbcrs.getString("CardID"), jdbcrs.getString("Front"), jdbcrs.getString("Back")));
+                card.add(new Flashcard(jdbcrs.getString("CardID"), jdbcrs.getString("Front"), jdbcrs.getString("Back"), jdbcrs.getString("DeckName")));
             }
         } catch (SQLException e) {
             throw new RuntimeException(e);
