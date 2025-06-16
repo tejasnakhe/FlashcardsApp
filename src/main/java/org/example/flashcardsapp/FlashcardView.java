@@ -65,21 +65,8 @@ public class FlashcardView {
         Button exitProgram = createButton("Exit", 300, 30);
         exitProgram.setOnAction(_ -> primaryStage.close());
 
-        // For Development testing only. To be removed in Production.
-        Button reset = createButton("Reset", 300, 30);
-        reset.setOnAction(_ -> {
-            try {
-                for (String deck : deckList) {
-                    viewModel.resetReviewStatus(!Objects.equals(updateReviewableCards(deck), "0") && !updateReviewableCards(deck).isBlank(), deck);
-                    updateReviewableCards(deck);
-                }
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
-        });
-
         Region spacer = createRegion();
-        vbox.getChildren().addAll(spacer, createNewCard, cardManagement, deckManagement, reset, exitProgram);
+        vbox.getChildren().addAll(spacer, createNewCard, cardManagement, deckManagement, exitProgram);
 
         if (!deckList.isEmpty()) {
             refreshList();
@@ -116,6 +103,9 @@ public class FlashcardView {
                     "-fx-background-radius: 15px;");
             card.setLeft(new Text(deck));
             card.setLeft(new Text(deck));
+            for (Flashcard availableCard : availableCards) {
+                viewModel.updateReviewStatus(availableCard.getCardID());
+            }
             card.setRight(new Text(viewModel.getTotalReviewableCards(deck)));
             vbox.getChildren().addFirst(card);
             vbox.layout();
@@ -607,7 +597,7 @@ public class FlashcardView {
                 card.setOnMouseClicked(_ -> {
                 });
             }
-            updateReviewableCards(deckname);
+            refreshList();
             currentCard = 0;
             window.close();
         });

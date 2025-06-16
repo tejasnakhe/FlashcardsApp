@@ -200,8 +200,8 @@ public class FlashcardDAO {
             jdbcconn.rollback();
             throw new RuntimeException(e);
         } finally {
-            if (checkStmt != null) checkStmt.close();
-            if (updateReviewableStmt != null) updateReviewableStmt.close();
+            closePrepStmt(checkStmt);
+            closePrepStmt(updateReviewableStmt);
         }
     }
 
