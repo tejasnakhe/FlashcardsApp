@@ -13,7 +13,7 @@ public class Flashcard {
     @SerializedName("Back") private String back;
     @Expose
     @SerializedName("DeckName") private String deckName;
-    int lastReviewInterval;
+    int reviewInterval;
     double stability;
     double difficulty;
 
@@ -23,7 +23,7 @@ public class Flashcard {
         this.cardID = cardID;
         this.front = front;
         this.back = back;
-        this.lastReviewInterval = 1;
+        this.reviewInterval = 1;
         this.stability = 2.5;
         this.difficulty = 2.5;
         this.nextReviewDate = LocalDateTime.now();
@@ -34,7 +34,7 @@ public class Flashcard {
         this.front = front;
         this.back = back;
         this.deckName = deckName;
-        this.lastReviewInterval = 1;
+        this.reviewInterval = 1;
         this.stability = 2.5;
         this.difficulty = 2.5;
         this.nextReviewDate = LocalDateTime.now();
@@ -64,8 +64,8 @@ public class Flashcard {
         return deckName;
     }
 
-    public void setDeckName(String deckName) {
-        this.deckName = deckName;
+    public int getLastReviewInterval() {
+        return reviewInterval;
     }
 
     public LocalDateTime getNextReviewDate() {
@@ -79,11 +79,11 @@ public class Flashcard {
         newStability = Math.max(1.0, newStability);
         newDifficulty = Math.max(1.3, newDifficulty);
 
-        int newInterval = (int) (this.lastReviewInterval * newStability * 5);
+        int newInterval = (int) (this.reviewInterval * newStability * 5);
 
         this.stability = newStability;
         this.difficulty = newDifficulty;
-        this.lastReviewInterval = newInterval;
+        this.reviewInterval = newInterval;
         this.nextReviewDate = LocalDateTime.now().plusMinutes(newInterval);
     }
 }

@@ -56,10 +56,6 @@ public class FlashcardViewModel {
         return dao.getDeckList();
     }
 
-    protected void resetReviewStatus(Boolean toggle, String deckname) throws SQLException {
-        dao.resetReviewStatus(toggle, deckname);
-    }
-
     protected void exportToCSV(String deck, File file) throws SQLException {
         dao.exportToCSV(deck, file);
     }

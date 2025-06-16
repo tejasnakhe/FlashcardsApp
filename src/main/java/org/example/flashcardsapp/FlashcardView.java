@@ -41,30 +41,28 @@ public class FlashcardView {
 
         deckList.addListener((ListChangeListener<String>) change -> {
             while (change.next()) {
-                System.out.println("Listener Called");
+//                System.out.println("Listener Called");
                 for (Node box : cardBox.keySet()) {
                     try {
                         buildDeckCards((VBox) box, cardBox.get(box));
                     } catch (SQLException e) {
                         throw new RuntimeException(e);
                     }
-                    System.out.println("VBox contents: " + ((VBox) box).getChildren());
+//                    System.out.println("VBox contents: " + ((VBox) box).getChildren());
                 }
             }
         });
 
-        if (!deckList.isEmpty()) {
-            refreshList();
-        }
+        if (!deckList.isEmpty()) refreshList();
 
         Button createNewCard = createButton("Create New", 300, 30);
         createNewCard.setOnAction(_ -> createNewCardWindow(vbox));
 
         Button cardManagement = createButton("Manage Cards", 300, 30);
-        cardManagementWindow(primaryStage, cardManagement);
+        cardManagement.setOnAction(_ -> cardManagementWindow(primaryStage));
 
         Button deckManagement = createButton("Manage Decks", 300, 30);
-        deckManagementWindow(primaryStage, deckManagement);
+        deckManagement.setOnAction(_ -> deckManagementWindow(primaryStage));
 
         Button exitProgram = createButton("Exit", 300, 30);
         exitProgram.setOnAction(_ -> primaryStage.close());
@@ -93,7 +91,7 @@ public class FlashcardView {
             card.setRight(new Text(viewModel.getTotalReviewableCards(deck)));
 
             switch (context) {
-                case "Main" :
+                case "Main":
                     card.setOnMouseClicked(_ -> {
                         try {
                             reviewWindow((Stage) vbox.getScene().getWindow(), deck);
@@ -102,7 +100,7 @@ public class FlashcardView {
                         }
                     });
                     break;
-                case "Deck Management" :
+                case "Deck Management":
                     card.setOnMouseClicked(_ -> {
                         selectedDeckManagementWindow((Stage) vbox.getScene().getWindow(), deck);
                     });
@@ -118,6 +116,109 @@ public class FlashcardView {
                 cardMap.put(deck, card);
             }
         }
+    }
+
+    private void reviewWindow(Stage primaryStage, String deckname) throws SQLException {
+        reviewableCards = viewModel.getReviewableCardInfo(deckname);
+        BorderPane card = cardMap.get(deckname);
+        List<Button> buttonList = new ArrayList<>();
+
+        Label Question = new Label("");
+        Label Answer = new Label("");
+        Answer.setVisible(false);
+        updateReviewLabel(reviewableCards, Question, Answer);
+
+        Button repeatButton = createButton("Repeat", 75, 25);
+        Button easyButton = createButton("Easy", 75, 25);
+        Button okayButton = createButton("Okay", 75, 25);
+        Button hardButton = createButton("Hard", 75, 25);
+        buttonList.add(repeatButton);
+        buttonList.add(easyButton);
+        buttonList.add(okayButton);
+        buttonList.add(hardButton);
+
+        hideButtons(buttonList);
+
+        Button exitButton = createButton("Exit", 75, 25);
+        Button showAnswer = createButton("Show Answer", 300, 30);
+        showAnswer.setOnAction(_ ->
+        {
+            Answer.setVisible(true);
+            showAnswer.setDisable(true);
+            unhideButtons(buttonList);
+        });
+
+        Region spacer = createRegion();
+        HBox hbox = new HBox(10, repeatButton, easyButton, okayButton, hardButton);
+
+        VBox vbox = createVBox();
+        vbox.getChildren().addAll(Question, Answer, spacer, showAnswer, hbox, exitButton);
+
+        Stage window = createWindow(primaryStage, "Card Review", vbox, 350, 300);
+
+        repeatButton.setOnAction(_ -> {
+            showAnswer.setDisable(currentCard >= reviewableCards.size());
+            Answer.setVisible(false);
+            hideButtons(buttonList);
+        });
+
+        easyButton.setOnAction(_ -> {
+            try {
+                reviewableCards.get(currentCard).updateFlashcard(9);
+                System.out.println("Next Review Date: " + reviewableCards.get(currentCard).getNextReviewDate());
+                if (currentCard < reviewableCards.size()) {
+                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getCardID(), reviewableCards.get(currentCard).getNextReviewDate());
+                }
+                currentCard++;
+                showAnswer.setDisable(currentCard >= reviewableCards.size());
+                hideButtons(buttonList);
+                updateReviewLabel(reviewableCards, Question, Answer);
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        okayButton.setOnAction(_ -> {
+            try {
+                reviewableCards.get(currentCard).updateFlashcard(1);
+                System.out.println("Next Review Date: " + reviewableCards.get(currentCard).getNextReviewDate());
+                if (currentCard < reviewableCards.size()) {
+                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getCardID(), reviewableCards.get(currentCard).getNextReviewDate());
+                }
+                currentCard++;
+                showAnswer.setDisable(currentCard >= reviewableCards.size());
+                hideButtons(buttonList);
+                updateReviewLabel(reviewableCards, Question, Answer);
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        hardButton.setOnAction(_ -> {
+            try {
+                reviewableCards.get(currentCard).updateFlashcard(-3);
+                System.out.println("Next Review Date: " + reviewableCards.get(currentCard).getNextReviewDate());
+                if (currentCard < reviewableCards.size()) {
+                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getCardID(), reviewableCards.get(currentCard).getNextReviewDate());
+                }
+                currentCard++;
+                showAnswer.setDisable(currentCard >= reviewableCards.size());
+                hideButtons(buttonList);
+                updateReviewLabel(reviewableCards, Question, Answer);
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        exitButton.setOnAction(_ -> {
+            if (updateReviewableCards(deckname).isBlank() || Objects.equals(updateReviewableCards(deckname), "0")) {
+                card.setOnMouseClicked(_ -> {
+                });
+            }
+            refreshList();
+            currentCard = 0;
+            window.close();
+        });
     }
 
     private void createNewCardWindow(VBox mainWindow) {
@@ -166,6 +267,134 @@ public class FlashcardView {
         cancelButton.setOnAction(_ -> window.close());
     }
 
+    private void cardManagementWindow(Stage primaryStage) {
+        VBox vbox = createVBox();
+        closeButton = createButton("Close", 125, 35);
+
+        refreshCardWindow(vbox); // Populate UI initially
+
+        // ListChangeListener to detect changes and update UI
+        availableCards.addListener((ListChangeListener<Flashcard>) _ -> refreshCardWindow(vbox));
+
+        ScrollPane scrollPane = new ScrollPane(vbox);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setPannable(true);
+
+        Stage window = createWindow(primaryStage, "Manage Cards", scrollPane);
+        closeButton.setOnAction(_ -> window.close());
+    }
+
+    // Function to update the VBox when flashcards change
+    private void refreshCardWindow(VBox vbox) {
+        Region spacer = createRegion();
+        HBox exitBox = new HBox(spacer, closeButton);
+
+        vbox.getChildren().clear(); // Remove everything
+
+        for (Flashcard observableCard : availableCards) {
+            vbox.getChildren().add(createCardNode(observableCard)); // Add flashcards
+        }
+
+        vbox.getChildren().addAll(exitBox);
+        VBox.setMargin(exitBox, new Insets(35, 0, 0, 0));
+    }
+
+    // Function to create UI nodes for each flashcard
+    private Node createCardNode(Flashcard observableCard) {
+        HBox editcard = new HBox(10);
+        editcard.setPrefWidth(500);
+
+        Label Title = new Label(observableCard.getFront());
+        Region spacer = createRegion();
+
+        Button editButton = createButton("Edit", 50, 25);
+        editButton.setOnAction(_ -> editWindow(editcard, observableCard));
+
+        Button removeButton = createButton("Remove", 75, 25);
+        removeButton.setOnAction(_ -> {
+            try {
+                viewModel.deleteCard(observableCard.getCardID());
+                updateReviewableCards("Default");
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+            refreshList();
+        });
+
+        editcard.getChildren().addAll(Title, spacer, editButton, removeButton);
+        editcard.setStyle("-fx-background-color: #eeeeee; " +
+                "-fx-padding: 15px; " +
+                "-fx-border-color: #cccccc; " +
+                "-fx-border-radius: 15px; " +
+                "-fx-background-radius: 15px;");
+        return editcard;
+    }
+
+    // Edit window where changes are made
+    private void editWindow(HBox editcard, Flashcard flashcard) {
+        Stage primaryStage = (Stage) editcard.getScene().getWindow();
+
+        GridPane grid = createGrid();
+
+        Label cardFront = new Label("Card Front");
+        TextField cardFrontText = new TextField(flashcard.getFront());
+        Label cardBack = new Label("Card Back");
+        TextField cardBackText = new TextField(flashcard.getBack());
+
+        Label deckListLabel = new Label("Deck");
+        ComboBox<String> deckListMenu = new ComboBox<>(deckList);
+        deckListMenu.setValue(flashcard.getDeckName());
+
+        Button acceptButton = createButton("Accept", 75, 25);
+        Button cancelButton = createButton("Cancel", 75, 25);
+
+        grid.add(cardFront, 0, 1);
+        grid.add(cardFrontText, 1, 1);
+        grid.add(cardBack, 0, 3);
+        grid.add(cardBackText, 1, 3);
+        grid.add(deckListLabel, 0, 4);
+        grid.add(deckListMenu, 1, 4);
+        grid.add(acceptButton, 1, 5);
+        grid.add(cancelButton, 2, 5);
+
+        Stage window = createWindow(primaryStage, "Edit Card", grid);
+
+        acceptButton.setOnAction(_ -> {
+            try {
+                if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
+                    viewModel.editCard(cardFrontText.getText(), cardBackText.getText(), deckListMenu.getValue(), flashcard.getCardID());
+                    flashcard.setFront(cardFrontText.getText());
+                    flashcard.setBack(cardBackText.getText());
+                }
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+            window.close();
+            refreshList(); // Update the UI after closing edit window
+        });
+
+        cancelButton.setOnAction(_ -> window.close());
+    }
+
+    private void deckManagementWindow(Stage primaryStage) {
+        VBox vbox = createVBox();
+        Button closeButton = createButton("Close", 200, 30);
+
+        Button createDeck = createButton("Create New Deck", 200, 30);
+        createDeck.setOnAction(_ -> createNewDeckWindow(primaryStage));
+
+        Button importDeck = createButton("Import Deck", 200, 30);
+        importDeck.setOnAction(_ -> importWindow(primaryStage));
+
+        Region spacer = createRegion();
+        vbox.getChildren().addAll(spacer, createDeck, importDeck, closeButton);
+        cardBox.put(vbox, "Deck Management");
+        if (!deckList.isEmpty()) refreshList();
+
+        Stage window = createWindow(primaryStage, "Manage Decks", vbox, 375, 450);
+        closeButton.setOnAction(_ -> window.close());
+    }
+
     private void createNewDeckWindow(Stage primaryStage) {
         GridPane grid = createGrid();
         AtomicReference<String> newDeck = new AtomicReference<>("");
@@ -199,61 +428,19 @@ public class FlashcardView {
         cancelButton.setOnAction(_ -> window.close());
     }
 
-    private void cardManagementWindow(Stage primaryStage, Button manageButton) {
-        VBox vbox = createVBox();
-        closeButton = createButton("Close", 125, 35);
-
-        refreshCardWindow(vbox); // Populate UI initially
-
-        // ListChangeListener to detect changes and update UI
-        availableCards.addListener((ListChangeListener<Flashcard>) _ -> refreshCardWindow(vbox));
-
-        ScrollPane scrollPane = new ScrollPane(vbox);
-        scrollPane.setFitToWidth(true);
-        scrollPane.setPannable(true);
-
-        manageButton.setOnAction(_ -> {
-            Stage window = createWindow(primaryStage, "Manage Cards", scrollPane);
-            closeButton.setOnAction(_ -> window.close());
-        });
-    }
-
-    private void deckManagementWindow(Stage primaryStage, Button manageButton) {
-        VBox vbox = createVBox();
-        Button closeButton = createButton("Close", 200, 30);
-
-        Button createDeck = createButton("Create New Deck", 200, 30);
-        createDeck.setOnAction(_ -> createNewDeckWindow(primaryStage));
-
-        Button importDeck = createButton("Import Deck", 200, 30);
-        importDeck.setOnAction(_ -> importWindow(primaryStage));
-
-        Region spacer = createRegion();
-        vbox.getChildren().addAll(spacer, createDeck, importDeck, closeButton);
-        cardBox.put(vbox, "Deck Management");
-        if (!deckList.isEmpty()) {
-            refreshList();
-        }
-
-        manageButton.setOnAction(_ -> {
-            Stage window = createWindow(primaryStage, "Manage Decks", vbox, 375, 450);
-            closeButton.setOnAction(_ -> window.close());
-        });
-    }
-
     private void selectedDeckManagementWindow(Stage primaryStage, String deckname) {
         VBox vbox = createVBox();
         Button closeButton = createButton("Close", 200, 30);
 
-        Button exportDeck = createButton("Export to File", 300, 30);
+        Button exportDeck = createButton("Export to File", 200, 30);
         exportDeck.setOnAction(_ -> exportWindow(primaryStage, deckname));
 
-        Button deleteDeck = createButton("Delete Deck", 300, 30);
+        Button deleteDeck = createButton("Delete Deck", 200, 30);
 
         Region spacer = createRegion();
         vbox.getChildren().addAll(spacer, deleteDeck, exportDeck, closeButton);
 
-        Stage window = createWindow(primaryStage, "Manage " + deckname, vbox, 375, 450);
+        Stage window = createWindow(primaryStage, "Manage " + deckname, vbox, 375, 350);
         deleteDeck.setOnAction(_ -> {
             try {
                 viewModel.deleteDeck(deckname);
@@ -396,205 +583,10 @@ public class FlashcardView {
         });
     }
 
-    // Function to update the VBox when flashcards change
-    private void refreshCardWindow(VBox vbox) {
-        Region spacer = createRegion();
-        HBox exitBox = new HBox(spacer, closeButton);
-
-        vbox.getChildren().clear(); // Remove everything
-
-        for (Flashcard observableCard : availableCards) {
-            vbox.getChildren().add(createCardNode(observableCard)); // Add flashcards
-        }
-
-        vbox.getChildren().addAll(exitBox);
-        VBox.setMargin(exitBox, new Insets(35, 0, 0, 0));
-    }
-
-    // Function to create UI nodes for each flashcard
-    private Node createCardNode(Flashcard observableCard) {
-        HBox editcard = new HBox(10);
-        editcard.setPrefWidth(500);
-
-        Label Title = new Label(observableCard.getFront());
-        Region spacer = createRegion();
-
-        Button editButton = createButton("Edit", 50, 25);
-        editButton.setOnAction(_ -> editWindow(editcard, observableCard));
-
-        Button removeButton = createButton("Remove", 75, 25);
-        removeButton.setOnAction(_ -> {
-            try {
-                viewModel.deleteCard(observableCard.getCardID());
-                updateReviewableCards("Default");
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
-            refreshList();
-        });
-
-        editcard.getChildren().addAll(Title, spacer, editButton, removeButton);
-        editcard.setStyle("-fx-background-color: #eeeeee; " +
-                "-fx-padding: 15px; " +
-                "-fx-border-color: #cccccc; " +
-                "-fx-border-radius: 15px; " +
-                "-fx-background-radius: 15px;");
-        return editcard;
-    }
-
-    // Edit window where changes are made
-    private void editWindow(HBox editcard, Flashcard flashcard) {
-        Stage primaryStage = (Stage) editcard.getScene().getWindow();
-
-        GridPane grid = createGrid();
-
-        Label cardFront = new Label("Card Front");
-        TextField cardFrontText = new TextField(flashcard.getFront());
-        Label cardBack = new Label("Card Back");
-        TextField cardBackText = new TextField(flashcard.getBack());
-
-        Label deckListLabel = new Label("Deck");
-        ComboBox<String> deckListMenu = new ComboBox<>(deckList);
-        deckListMenu.setValue(flashcard.getDeckName());
-
-        Button acceptButton = createButton("Accept", 75, 25);
-        Button cancelButton = createButton("Cancel", 75, 25);
-
-        grid.add(cardFront, 0, 1);
-        grid.add(cardFrontText, 1, 1);
-        grid.add(cardBack, 0, 3);
-        grid.add(cardBackText, 1, 3);
-        grid.add(deckListLabel, 0, 4);
-        grid.add(deckListMenu, 1, 4);
-        grid.add(acceptButton, 1, 5);
-        grid.add(cancelButton, 2, 5);
-
-        Stage window = createWindow(primaryStage, "Edit Card", grid);
-
-        acceptButton.setOnAction(_ -> {
-            try {
-                if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
-                    viewModel.editCard(cardFrontText.getText(), cardBackText.getText(), deckListMenu.getValue(), flashcard.getCardID());
-                    flashcard.setFront(cardFrontText.getText());
-                    flashcard.setBack(cardBackText.getText());
-                }
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
-            window.close();
-            refreshList(); // Update the UI after closing edit window
-        });
-
-        cancelButton.setOnAction(_ -> window.close());
-    }
-
     // Refresh the list after edits
     private void refreshList() {
         availableCards.setAll(viewModel.getAvailableCards()); // Updates the ObservableList
         deckList.add(deckList.removeLast());
-    }
-
-    private void reviewWindow(Stage primaryStage, String deckname) throws SQLException {
-        reviewableCards = viewModel.getReviewableCardInfo(deckname);
-        BorderPane card = cardMap.get(deckname);
-        List<Button> buttonList = new ArrayList<>();
-
-        Label Question = new Label("");
-        Label Answer = new Label("");
-        Answer.setVisible(false);
-        updateReviewLabel(reviewableCards, Question, Answer);
-
-        Button repeatButton = createButton("Repeat", 75, 25);
-        Button easyButton = createButton("Easy", 75, 25);
-        Button okayButton = createButton("Okay", 75, 25);
-        Button hardButton = createButton("Hard", 75, 25);
-        buttonList.add(repeatButton);
-        buttonList.add(easyButton);
-        buttonList.add(okayButton);
-        buttonList.add(hardButton);
-
-        hideButtons(buttonList);
-
-        Button exitButton = createButton("Exit", 75, 25);
-        Button showAnswer = createButton("Show Answer", 300, 30);
-        showAnswer.setOnAction(_ ->
-        {
-            Answer.setVisible(true);
-            showAnswer.setDisable(true);
-            unhideButtons(buttonList);
-        });
-
-        Region spacer = createRegion();
-        HBox hbox = new HBox(10, repeatButton, easyButton, okayButton, hardButton);
-
-        VBox vbox = createVBox();
-        vbox.getChildren().addAll(Question, Answer, spacer, showAnswer, hbox, exitButton);
-
-        Stage window = createWindow(primaryStage, "Card Review", vbox, 350, 300);
-
-        repeatButton.setOnAction(_ -> {
-            showAnswer.setDisable(currentCard >= reviewableCards.size());
-            Answer.setVisible(false);
-            hideButtons(buttonList);
-        });
-
-        easyButton.setOnAction(_ -> {
-            try {
-                reviewableCards.get(currentCard).updateFlashcard(9);
-                System.out.println("Next Review Date: " + reviewableCards.get(currentCard).getNextReviewDate());
-                if (currentCard < reviewableCards.size()) {
-                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getCardID(), reviewableCards.get(currentCard).getNextReviewDate());
-                }
-                currentCard++;
-                showAnswer.setDisable(currentCard >= reviewableCards.size());
-                hideButtons(buttonList);
-                updateReviewLabel(reviewableCards, Question, Answer);
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
-        });
-
-        okayButton.setOnAction(_ -> {
-            try {
-                reviewableCards.get(currentCard).updateFlashcard(1);
-                System.out.println("Next Review Date: " + reviewableCards.get(currentCard).getNextReviewDate());
-                if (currentCard < reviewableCards.size()) {
-                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getCardID(), reviewableCards.get(currentCard).getNextReviewDate());
-                }
-                currentCard++;
-                showAnswer.setDisable(currentCard >= reviewableCards.size());
-                hideButtons(buttonList);
-                updateReviewLabel(reviewableCards, Question, Answer);
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
-        });
-
-        hardButton.setOnAction(_ -> {
-            try {
-                reviewableCards.get(currentCard).updateFlashcard(-3);
-                System.out.println("Next Review Date: " + reviewableCards.get(currentCard).getNextReviewDate());
-                if (currentCard < reviewableCards.size()) {
-                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getCardID(), reviewableCards.get(currentCard).getNextReviewDate());
-                }
-                currentCard++;
-                showAnswer.setDisable(currentCard >= reviewableCards.size());
-                hideButtons(buttonList);
-                updateReviewLabel(reviewableCards, Question, Answer);
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
-        });
-
-        exitButton.setOnAction(_ -> {
-            if (updateReviewableCards(deckname).isBlank() || Objects.equals(updateReviewableCards(deckname), "0")) {
-                card.setOnMouseClicked(_ -> {
-                });
-            }
-            refreshList();
-            currentCard = 0;
-            window.close();
-        });
     }
 
     protected void updateReviewLabel(List<Flashcard> reviewableCards, Label front, Label back) {

@@ -152,6 +152,44 @@ public class FlashcardDAO {
         return result;
     }
 
+    protected List<Flashcard> getAvailableCards() {
+        List<Flashcard> card = new ArrayList<>(List.of());
+        String getCards = "SELECT c.CardID, c.Front, c.Back, d.DeckName " +
+                "FROM Cards c " +
+                "JOIN DeckCards dc ON c.CardID = dc.CardID " +
+                "JOIN Decks d ON dc.DeckID = d.DeckID ";
+
+        try {
+            Statement stmt = jdbcconn.createStatement();
+            ResultSet jdbcrs = stmt.executeQuery(getCards);
+
+            while (jdbcrs.next()) {
+                card.add(new Flashcard(jdbcrs.getString("CardID"), jdbcrs.getString("Front"), jdbcrs.getString("Back"), jdbcrs.getString("DeckName")));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+
+        return card;
+    }
+
+    protected List<String> getDeckList() {
+        List<String> card = new ArrayList<>(List.of());
+
+        try {
+            Statement stmt = jdbcconn.createStatement();
+            ResultSet jdbcrs = stmt.executeQuery("select * from Decks");
+
+            while (jdbcrs.next()) {
+                card.add(jdbcrs.getString("DeckName"));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+
+        return card;
+    }
+
     protected void setReviewableCards(String cardId, LocalDateTime nextReviewDate) throws SQLException {
         String updateSQL = "Update Cards set NextReviewDate = ?, IsReviewable = 0 where CardID = ?";
         PreparedStatement jdbcprepstmt = null;
@@ -203,44 +241,6 @@ public class FlashcardDAO {
             closePrepStmt(checkStmt);
             closePrepStmt(updateReviewableStmt);
         }
-    }
-
-    protected List<Flashcard> getAvailableCards() {
-        List<Flashcard> card = new ArrayList<>(List.of());
-        String getCards = "SELECT c.CardID, c.Front, c.Back, d.DeckName " +
-                "FROM Cards c " +
-                "JOIN DeckCards dc ON c.CardID = dc.CardID " +
-                "JOIN Decks d ON dc.DeckID = d.DeckID ";
-
-        try {
-            Statement stmt = jdbcconn.createStatement();
-            ResultSet jdbcrs = stmt.executeQuery(getCards);
-
-            while (jdbcrs.next()) {
-                card.add(new Flashcard(jdbcrs.getString("CardID"), jdbcrs.getString("Front"), jdbcrs.getString("Back"), jdbcrs.getString("DeckName")));
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
-        }
-
-        return card;
-    }
-
-    protected List<String> getDeckList() {
-        List<String> card = new ArrayList<>(List.of());
-
-        try {
-            Statement stmt = jdbcconn.createStatement();
-            ResultSet jdbcrs = stmt.executeQuery("select * from Decks");
-
-            while (jdbcrs.next()) {
-                card.add(jdbcrs.getString("DeckName"));
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
-        }
-
-        return card;
     }
 
     protected void editCard(String front, String back, String deck, String cardid)
@@ -300,25 +300,6 @@ public class FlashcardDAO {
             jdbcprepstmt = jdbcconn.prepareStatement(deleteSQL);
             jdbcprepstmt.setString(1, getDeckID(deckname));
 
-            jdbcprepstmt.executeUpdate();
-            jdbcconn.commit();
-        } catch (Exception e) {
-            jdbcconn.rollback();
-            throw new RuntimeException(e);
-        } finally {
-            closePrepStmt(jdbcprepstmt);
-        }
-    }
-
-    protected void resetReviewStatus(Boolean toggle, String deckname) throws SQLException {
-        PreparedStatement jdbcprepstmt = null;
-        try {
-            if (toggle == true) {
-                jdbcprepstmt = jdbcconn.prepareStatement("update Cards set isReviewable = 0 where deck = ?");
-            } else {
-                jdbcprepstmt = jdbcconn.prepareStatement("update Cards set isReviewable = 1 where deck = ?");
-            }
-            jdbcprepstmt.setString(1, deckname);
             jdbcprepstmt.executeUpdate();
             jdbcconn.commit();
         } catch (Exception e) {
