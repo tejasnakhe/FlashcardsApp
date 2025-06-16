@@ -64,7 +64,7 @@ public class Flashcard {
         return deckName;
     }
 
-    public int getLastReviewInterval() {
+    public int getReviewInterval() {
         return reviewInterval;
     }
 

@@ -190,14 +190,15 @@ public class FlashcardDAO {
         return card;
     }
 
-    protected void setReviewableCards(String cardId, LocalDateTime nextReviewDate) throws SQLException {
-        String updateSQL = "Update Cards set NextReviewDate = ?, IsReviewable = 0 where CardID = ?";
+    protected void setReviewableCards(String cardId, LocalDateTime nextReviewDate, int reviewInterval) throws SQLException {
+        String updateSQL = "Update CardDetails set NextReviewDate = ?, ReviewInterval = ?, TotalReviews = TotalReviews + 1 where CardID = ?";
         PreparedStatement jdbcprepstmt = null;
 
         try {
             jdbcprepstmt = jdbcconn.prepareStatement(updateSQL);
             jdbcprepstmt.setString(1, nextReviewDate.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
-            jdbcprepstmt.setString(2, cardId);
+            jdbcprepstmt.setInt(2, reviewInterval);
+            jdbcprepstmt.setString(3, cardId);
 
             jdbcprepstmt.executeUpdate();
             jdbcconn.commit();
@@ -215,7 +216,7 @@ public class FlashcardDAO {
 
         try {
             // Step 2: Check if NextReviewDate has passed
-            String checkSQL = "SELECT NextReviewDate FROM Cards WHERE CardID = ?";
+            String checkSQL = "SELECT NextReviewDate FROM CardDetails WHERE CardID = ?";
             checkStmt = jdbcconn.prepareStatement(checkSQL);
             checkStmt.setString(1, cardId);
             ResultSet rs = checkStmt.executeQuery();
@@ -232,7 +233,6 @@ public class FlashcardDAO {
                 updateReviewableStmt.executeUpdate();
             }
 
-            // Commit transaction after successful updates
             jdbcconn.commit();
         } catch (SQLException e) {
             jdbcconn.rollback();

@@ -167,7 +167,11 @@ public class FlashcardView {
                 reviewableCards.get(currentCard).updateFlashcard(9);
                 System.out.println("Next Review Date: " + reviewableCards.get(currentCard).getNextReviewDate());
                 if (currentCard < reviewableCards.size()) {
-                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getCardID(), reviewableCards.get(currentCard).getNextReviewDate());
+                    viewModel.setReviewableCards(
+                            reviewableCards.get(currentCard).getCardID(),
+                            reviewableCards.get(currentCard).getNextReviewDate(),
+                            reviewableCards.get(currentCard).getReviewInterval()
+                    );
                 }
                 currentCard++;
                 showAnswer.setDisable(currentCard >= reviewableCards.size());
@@ -183,7 +187,11 @@ public class FlashcardView {
                 reviewableCards.get(currentCard).updateFlashcard(1);
                 System.out.println("Next Review Date: " + reviewableCards.get(currentCard).getNextReviewDate());
                 if (currentCard < reviewableCards.size()) {
-                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getCardID(), reviewableCards.get(currentCard).getNextReviewDate());
+                    viewModel.setReviewableCards(
+                            reviewableCards.get(currentCard).getCardID(),
+                            reviewableCards.get(currentCard).getNextReviewDate(),
+                            reviewableCards.get(currentCard).getReviewInterval()
+                    );
                 }
                 currentCard++;
                 showAnswer.setDisable(currentCard >= reviewableCards.size());
@@ -199,7 +207,11 @@ public class FlashcardView {
                 reviewableCards.get(currentCard).updateFlashcard(-3);
                 System.out.println("Next Review Date: " + reviewableCards.get(currentCard).getNextReviewDate());
                 if (currentCard < reviewableCards.size()) {
-                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getCardID(), reviewableCards.get(currentCard).getNextReviewDate());
+                    viewModel.setReviewableCards(
+                            reviewableCards.get(currentCard).getCardID(),
+                            reviewableCards.get(currentCard).getNextReviewDate(),
+                            reviewableCards.get(currentCard).getReviewInterval()
+                    );
                 }
                 currentCard++;
                 showAnswer.setDisable(currentCard >= reviewableCards.size());
