@@ -107,8 +107,9 @@ public class FlashcardDAO {
     }
 
     protected List<Flashcard> getReviewableCardInfo(String deckname) throws SQLException {
-        String reviewableSQL = "SELECT c.CardID, c.Front, c.Back " +
+        String reviewableSQL = "SELECT c.CardID, c.Front, c.Back, cd.ReviewInterval, cd.Repetitions " +
                 "FROM Cards c " +
+                "JOIN CardDetails cd ON c.CardID = cd.CardID " +
                 "JOIN DeckCards dc ON c.CardID = dc.CardID " +
                 "WHERE dc.DeckID = (SELECT DeckID FROM Decks WHERE DeckName = ?) " +
                 "AND IsReviewable = 1;";
@@ -121,7 +122,13 @@ public class FlashcardDAO {
 
             ResultSet jdbcrs = jdbcprepstmt.executeQuery();
             while (jdbcrs.next()) {
-                card.add(new Flashcard(jdbcrs.getString("CardID"), jdbcrs.getString("Front"), jdbcrs.getString("Back")));
+                card.add(new Flashcard(
+                        jdbcrs.getString("CardID"),
+                        jdbcrs.getString("Front"),
+                        jdbcrs.getString("Back"),
+                        jdbcrs.getInt("ReviewInterval"),
+                        jdbcrs.getInt("Repetitions")
+                ));
             }
         } finally {
             closePrepStmt(jdbcprepstmt);
@@ -190,15 +197,16 @@ public class FlashcardDAO {
         return card;
     }
 
-    protected void setReviewableCards(String cardId, LocalDateTime nextReviewDate, int reviewInterval) throws SQLException {
-        String updateSQL = "Update CardDetails set NextReviewDate = ?, ReviewInterval = ?, TotalReviews = TotalReviews + 1 where CardID = ?";
+    protected void setReviewableCards(String cardId, LocalDateTime nextReviewDate, int reviewInterval, int repetitions) throws SQLException {
+        String updateSQL = "Update CardDetails set NextReviewDate = ?, ReviewInterval = ?, Repetitions = ? where CardID = ?";
         PreparedStatement jdbcprepstmt = null;
 
         try {
             jdbcprepstmt = jdbcconn.prepareStatement(updateSQL);
             jdbcprepstmt.setString(1, nextReviewDate.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
             jdbcprepstmt.setInt(2, reviewInterval);
-            jdbcprepstmt.setString(3, cardId);
+            jdbcprepstmt.setInt(3, repetitions);
+            jdbcprepstmt.setString(4, cardId);
 
             jdbcprepstmt.executeUpdate();
             jdbcconn.commit();

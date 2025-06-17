@@ -130,7 +130,7 @@ public class FlashcardView {
 
         Button repeatButton = createButton("Repeat", 75, 25);
         Button easyButton = createButton("Easy", 75, 25);
-        Button okayButton = createButton("Okay", 75, 25);
+        Button okayButton = createButton("Fair", 75, 25);
         Button hardButton = createButton("Hard", 75, 25);
         buttonList.add(repeatButton);
         buttonList.add(easyButton);
@@ -156,70 +156,20 @@ public class FlashcardView {
 
         Stage window = createWindow(primaryStage, "Card Review", vbox, 350, 300);
 
-        repeatButton.setOnAction(_ -> {
-            showAnswer.setDisable(currentCard >= reviewableCards.size());
-            Answer.setVisible(false);
-            hideButtons(buttonList);
-        });
-
         easyButton.setOnAction(_ -> {
-            try {
-                reviewableCards.get(currentCard).updateFlashcard(9);
-                System.out.println("Next Review Date: " + reviewableCards.get(currentCard).getNextReviewDate());
-                if (currentCard < reviewableCards.size()) {
-                    viewModel.setReviewableCards(
-                            reviewableCards.get(currentCard).getCardID(),
-                            reviewableCards.get(currentCard).getNextReviewDate(),
-                            reviewableCards.get(currentCard).getReviewInterval()
-                    );
-                }
-                currentCard++;
-                showAnswer.setDisable(currentCard >= reviewableCards.size());
-                hideButtons(buttonList);
-                updateReviewLabel(reviewableCards, Question, Answer);
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
+            reviewableCardAction(4, showAnswer, buttonList, Question, Answer);
         });
 
         okayButton.setOnAction(_ -> {
-            try {
-                reviewableCards.get(currentCard).updateFlashcard(1);
-                System.out.println("Next Review Date: " + reviewableCards.get(currentCard).getNextReviewDate());
-                if (currentCard < reviewableCards.size()) {
-                    viewModel.setReviewableCards(
-                            reviewableCards.get(currentCard).getCardID(),
-                            reviewableCards.get(currentCard).getNextReviewDate(),
-                            reviewableCards.get(currentCard).getReviewInterval()
-                    );
-                }
-                currentCard++;
-                showAnswer.setDisable(currentCard >= reviewableCards.size());
-                hideButtons(buttonList);
-                updateReviewLabel(reviewableCards, Question, Answer);
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
+            reviewableCardAction(3, showAnswer, buttonList, Question, Answer);
         });
 
         hardButton.setOnAction(_ -> {
-            try {
-                reviewableCards.get(currentCard).updateFlashcard(-3);
-                System.out.println("Next Review Date: " + reviewableCards.get(currentCard).getNextReviewDate());
-                if (currentCard < reviewableCards.size()) {
-                    viewModel.setReviewableCards(
-                            reviewableCards.get(currentCard).getCardID(),
-                            reviewableCards.get(currentCard).getNextReviewDate(),
-                            reviewableCards.get(currentCard).getReviewInterval()
-                    );
-                }
-                currentCard++;
-                showAnswer.setDisable(currentCard >= reviewableCards.size());
-                hideButtons(buttonList);
-                updateReviewLabel(reviewableCards, Question, Answer);
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
+            reviewableCardAction(1, showAnswer, buttonList, Question, Answer);
+        });
+
+        repeatButton.setOnAction(_ -> {
+            reviewableCardAction(0, showAnswer, buttonList, Question, Answer);
         });
 
         exitButton.setOnAction(_ -> {
@@ -231,6 +181,27 @@ public class FlashcardView {
             currentCard = 0;
             window.close();
         });
+    }
+
+    private void reviewableCardAction(int recallQuality, Button showAnswer, List<Button> buttonList, Label Question, Label Answer) {
+        try {
+            reviewableCards.get(currentCard).updateFlashcard(recallQuality);
+
+            if (currentCard < reviewableCards.size()) {
+                viewModel.setReviewableCards(
+                        reviewableCards.get(currentCard).getCardID(),
+                        reviewableCards.get(currentCard).getNextReviewDate(),
+                        reviewableCards.get(currentCard).getReviewInterval(),
+                        reviewableCards.get(currentCard).getRepetitions()
+                );
+            }
+            currentCard++;
+            showAnswer.setDisable(currentCard >= reviewableCards.size());
+            hideButtons(buttonList);
+            updateReviewLabel(reviewableCards, Question, Answer);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     private void createNewCardWindow(VBox mainWindow) {

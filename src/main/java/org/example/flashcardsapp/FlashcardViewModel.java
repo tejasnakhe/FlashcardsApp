@@ -24,8 +24,8 @@ public class FlashcardViewModel {
         return dao.getTotalReviewableCards(deckname);
     }
 
-    protected void setReviewableCards(String cardId, LocalDateTime nextReviewDate, int reviewInterval) throws SQLException {
-        dao.setReviewableCards(cardId, nextReviewDate, reviewInterval);
+    protected void setReviewableCards(String cardId, LocalDateTime nextReviewDate, int reviewInterval, int repetitions) throws SQLException {
+        dao.setReviewableCards(cardId, nextReviewDate, reviewInterval, repetitions);
     }
 
     protected void updateReviewStatus(String cardId) throws SQLException {
