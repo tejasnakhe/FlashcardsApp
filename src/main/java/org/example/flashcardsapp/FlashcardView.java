@@ -20,10 +20,8 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 
 public class FlashcardView {
-    private Button closeButton;
     private final FlashcardViewModel viewModel;
     private List<Flashcard> reviewableCards;
-    private ObservableList<Flashcard> availableCards;
     private ObservableList<String> deckList;
     private final ObservableMap<Node, String> cardBox = FXCollections.observableHashMap();
     private Map<String, BorderPane> cardMap;
@@ -36,7 +34,6 @@ public class FlashcardView {
 
     public VBox initializeMainWindow(Stage primaryStage) {
         deckList = FXCollections.observableArrayList(viewModel.getDeckList());
-        availableCards = FXCollections.observableArrayList(viewModel.getAvailableCards());
         cardMap = new HashMap<>();
         VBox vbox = createVBox();
         cardBox.put(vbox, "Main");
@@ -86,7 +83,7 @@ public class FlashcardView {
                     "-fx-background-radius: 15px;");
 
             card.setLeft(new Text(deck));
-            for (Flashcard availableCard : availableCards) {
+            for (Flashcard availableCard : viewModel.getObservableCards()) {
                 viewModel.updateReviewStatus(availableCard.getCardID());
             }
             card.setRight(new Text(viewModel.getTotalReviewableCards(deck)));
@@ -253,9 +250,8 @@ public class FlashcardView {
 
     private void cardManagementWindow(Stage primaryStage) {
         VBox vbox = createVBox();
-        closeButton = createButton("Close", 125, 35);
+        Button closeButton = createButton("Close", 125, 35);
 
-        // --- Create TableView ---
         TableView<Flashcard> tableView = new TableView<>();
         tableView.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
 
@@ -282,21 +278,12 @@ public class FlashcardView {
                     Flashcard clickedCard = row.getItem();
                     if (clickedCard != null) {
                         // Directly call the editWindow here, passing the clicked Flashcard
-                        editWindow(clickedCard); // Pass the Flashcard object
+                        editWindow(primaryStage, clickedCard); // Pass the Flashcard object
                     }
                 }
             });
             return row;
         });
-
-//        refreshCardWindow(vbox); // Populate UI initially
-//
-//        // ListChangeListener to detect changes and update UI
-//        availableCards.addListener((ListChangeListener<Flashcard>) _ -> refreshCardWindow(vbox));
-//
-//        ScrollPane scrollPane = new ScrollPane(vbox);
-//        scrollPane.setFitToWidth(true);
-//        scrollPane.setPannable(true);
 
         vbox.getChildren().addAll(tableView, closeButton);
 
@@ -304,104 +291,7 @@ public class FlashcardView {
         closeButton.setOnAction(_ -> window.close());
     }
 
-    // Function to update the VBox when flashcards change
-    private void refreshCardWindow(VBox vbox) {
-        Region spacer = createRegion();
-        HBox exitBox = new HBox(spacer, closeButton);
-
-        vbox.getChildren().clear(); // Remove everything
-
-        for (Flashcard observableCard : availableCards) {
-            vbox.getChildren().add(createCardNode(observableCard)); // Add flashcards
-        }
-
-        vbox.getChildren().addAll(exitBox);
-        VBox.setMargin(exitBox, new Insets(35, 0, 0, 0));
-    }
-
-    // Function to create UI nodes for each flashcard
-    private Node createCardNode(Flashcard observableCard) {
-        HBox editcard = new HBox(10);
-        editcard.setPrefWidth(500);
-
-        Label Title = new Label(observableCard.getFront());
-        Region spacer = createRegion();
-
-        Button editButton = createButton("Edit", 50, 25);
-//        editButton.setOnAction(_ -> editWindow(editcard, observableCard));
-
-        Button removeButton = createButton("Remove", 75, 25);
-        removeButton.setOnAction(_ -> {
-            try {
-                viewModel.deleteCard(observableCard.getCardID());
-                updateReviewableCards("Default");
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
-            refreshList();
-        });
-
-        editcard.getChildren().addAll(Title, spacer, editButton, removeButton);
-        editcard.setStyle("-fx-background-color: #eeeeee; " +
-                "-fx-padding: 15px; " +
-                "-fx-border-color: #cccccc; " +
-                "-fx-border-radius: 15px; " +
-                "-fx-background-radius: 15px;");
-        return editcard;
-    }
-
-    // Edit window where changes are made
-//    private void editWindow(HBox editcard, Flashcard flashcard) {
-//        Stage primaryStage = (Stage) editcard.getScene().getWindow();
-//
-//        GridPane grid = createGrid();
-//
-//        Label cardFront = new Label("Card Front");
-//        TextField cardFrontText = new TextField(flashcard.getFront());
-//        Label cardBack = new Label("Card Back");
-//        TextField cardBackText = new TextField(flashcard.getBack());
-//
-//        Label deckListLabel = new Label("Deck");
-//        ComboBox<String> deckListMenu = new ComboBox<>(deckList);
-//        deckListMenu.setValue(flashcard.getDeckName());
-//
-//        Button acceptButton = createButton("Accept", 75, 25);
-//        Button cancelButton = createButton("Cancel", 75, 25);
-//
-//        grid.add(cardFront, 0, 1);
-//        grid.add(cardFrontText, 1, 1);
-//        grid.add(cardBack, 0, 3);
-//        grid.add(cardBackText, 1, 3);
-//        grid.add(deckListLabel, 0, 4);
-//        grid.add(deckListMenu, 1, 4);
-//        grid.add(acceptButton, 1, 5);
-//        grid.add(cancelButton, 2, 5);
-//
-//        Stage window = createWindow(primaryStage, "Edit Card", grid);
-//
-//        acceptButton.setOnAction(_ -> {
-//            try {
-//                if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
-//                    viewModel.editCard(cardFrontText.getText(), cardBackText.getText(), deckListMenu.getValue(), flashcard.getCardID());
-//                    flashcard.setFront(cardFrontText.getText());
-//                    flashcard.setBack(cardBackText.getText());
-//                }
-//            } catch (SQLException e) {
-//                throw new RuntimeException(e);
-//            }
-//            window.close();
-//            refreshList(); // Update the UI after closing edit window
-//        });
-//
-//        cancelButton.setOnAction(_ -> window.close());
-//    }
-
-    // Refactored editWindow function
-    private void editWindow(Flashcard flashcardToEdit) { // Accepts the Flashcard object directly
-        // The owner of this window is the 'cardManagementWindow' stage, not the HBox.
-        // It's better to use the 'primaryStage' reference or the stage that opened this management window.
-        Stage ownerStage = (Stage) closeButton.getScene().getWindow(); // Get the current stage of the management window
-
+    private void editWindow(Stage primaryStage, Flashcard flashcardToEdit) {
         GridPane grid = createGrid();
 
         Label cardFront = new Label("Card Front");
@@ -425,7 +315,7 @@ public class FlashcardView {
         grid.add(acceptButton, 1, 5);
         grid.add(cancelButton, 2, 5);
 
-        Stage window = createWindow(ownerStage, "Edit Card", grid);
+        Stage window = createWindow(primaryStage, "Edit Card", grid);
 
         acceptButton.setOnAction(_ -> {
             try {
@@ -442,7 +332,6 @@ public class FlashcardView {
                 }
             } catch (SQLException e) {
                 showErrorDialog("Error updating card: " + e.getMessage()); // Use error dialog
-                // Do NOT throw RuntimeException here, handle it gracefully for the user.
             }
             window.close();
         });
@@ -659,7 +548,6 @@ public class FlashcardView {
 
     // Refresh the list after edits
     private void refreshList() {
-        availableCards.setAll(viewModel.getAvailableCards()); // Updates the ObservableList
         deckList.add(deckList.removeLast());
     }
 
@@ -703,7 +591,7 @@ public class FlashcardView {
         alert.setTitle("Critical Error");
         alert.setHeaderText("Duplicate Entry");
         alert.setContentText(message);
-        alert.showAndWait(); // Shows the error window
+        alert.showAndWait();
     }
 
     private Button createButton(String displayText, double width, double height) {

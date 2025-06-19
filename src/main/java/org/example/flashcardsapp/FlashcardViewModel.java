@@ -27,10 +27,10 @@ public class FlashcardViewModel {
 
     // Method to load/reload all cards from the database
     public void loadAllCards() {
-        List<Flashcard> cardsFromDB = dao.getAvailableCards(); // Get all cards from your DAO
+        List<Flashcard> availableCards = dao.getAvailableCards(); // Get all cards from your DAO
         // Use setAll() to replace the entire content of the observable list.
         // This is efficient and triggers a single update event for the TableView.
-        observableCards.setAll(cardsFromDB);
+        observableCards.setAll(availableCards);
     }
 
     protected void createNewCard(String front, String back, String deck) throws SQLException {
