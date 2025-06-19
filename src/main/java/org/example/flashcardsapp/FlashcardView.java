@@ -6,6 +6,8 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.input.MouseButton;
 import javafx.scene.layout.*;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
@@ -83,7 +85,6 @@ public class FlashcardView {
                     "-fx-border-radius: 15px; " +
                     "-fx-background-radius: 15px;");
 
-            card.setLeft(new Text(deck));
             card.setLeft(new Text(deck));
             for (Flashcard availableCard : availableCards) {
                 viewModel.updateReviewStatus(availableCard.getCardID());
@@ -254,16 +255,52 @@ public class FlashcardView {
         VBox vbox = createVBox();
         closeButton = createButton("Close", 125, 35);
 
-        refreshCardWindow(vbox); // Populate UI initially
+        // --- Create TableView ---
+        TableView<Flashcard> tableView = new TableView<>();
+        tableView.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
 
-        // ListChangeListener to detect changes and update UI
-        availableCards.addListener((ListChangeListener<Flashcard>) _ -> refreshCardWindow(vbox));
+        // Front Column
+        TableColumn<Flashcard, String> frontColumn = new TableColumn<>("Front");
+        frontColumn.setCellValueFactory(new PropertyValueFactory<>("front")); // Binds to Flashcard.frontProperty() or getFront()
 
-        ScrollPane scrollPane = new ScrollPane(vbox);
-        scrollPane.setFitToWidth(true);
-        scrollPane.setPannable(true);
+        // Back Column
+        TableColumn<Flashcard, String> backColumn = new TableColumn<>("Back");
+        backColumn.setCellValueFactory(new PropertyValueFactory<>("back")); // Binds to Flashcard.backProperty() or getBack()
 
-        Stage window = createWindow(primaryStage, "Manage Cards", scrollPane);
+        // Add only the display columns to the TableView
+        tableView.getColumns().add(frontColumn);
+        tableView.getColumns().add(backColumn);
+
+        // Bind the TableView's items to the ViewModel's observable list
+        tableView.setItems(viewModel.getObservableCards());
+
+        // Double-click on a row to open the edit window
+        tableView.setRowFactory(tv -> {
+            TableRow<Flashcard> row = new TableRow<>();
+            row.setOnMouseClicked(event -> {
+                if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2 && (!row.isEmpty())) {
+                    Flashcard clickedCard = row.getItem();
+                    if (clickedCard != null) {
+                        // Directly call the editWindow here, passing the clicked Flashcard
+                        editWindow(clickedCard); // Pass the Flashcard object
+                    }
+                }
+            });
+            return row;
+        });
+
+//        refreshCardWindow(vbox); // Populate UI initially
+//
+//        // ListChangeListener to detect changes and update UI
+//        availableCards.addListener((ListChangeListener<Flashcard>) _ -> refreshCardWindow(vbox));
+//
+//        ScrollPane scrollPane = new ScrollPane(vbox);
+//        scrollPane.setFitToWidth(true);
+//        scrollPane.setPannable(true);
+
+        vbox.getChildren().addAll(tableView, closeButton);
+
+        Stage window = createWindow(primaryStage, "Manage Cards", vbox, 300, 350);
         closeButton.setOnAction(_ -> window.close());
     }
 
@@ -291,7 +328,7 @@ public class FlashcardView {
         Region spacer = createRegion();
 
         Button editButton = createButton("Edit", 50, 25);
-        editButton.setOnAction(_ -> editWindow(editcard, observableCard));
+//        editButton.setOnAction(_ -> editWindow(editcard, observableCard));
 
         Button removeButton = createButton("Remove", 75, 25);
         removeButton.setOnAction(_ -> {
@@ -314,19 +351,67 @@ public class FlashcardView {
     }
 
     // Edit window where changes are made
-    private void editWindow(HBox editcard, Flashcard flashcard) {
-        Stage primaryStage = (Stage) editcard.getScene().getWindow();
+//    private void editWindow(HBox editcard, Flashcard flashcard) {
+//        Stage primaryStage = (Stage) editcard.getScene().getWindow();
+//
+//        GridPane grid = createGrid();
+//
+//        Label cardFront = new Label("Card Front");
+//        TextField cardFrontText = new TextField(flashcard.getFront());
+//        Label cardBack = new Label("Card Back");
+//        TextField cardBackText = new TextField(flashcard.getBack());
+//
+//        Label deckListLabel = new Label("Deck");
+//        ComboBox<String> deckListMenu = new ComboBox<>(deckList);
+//        deckListMenu.setValue(flashcard.getDeckName());
+//
+//        Button acceptButton = createButton("Accept", 75, 25);
+//        Button cancelButton = createButton("Cancel", 75, 25);
+//
+//        grid.add(cardFront, 0, 1);
+//        grid.add(cardFrontText, 1, 1);
+//        grid.add(cardBack, 0, 3);
+//        grid.add(cardBackText, 1, 3);
+//        grid.add(deckListLabel, 0, 4);
+//        grid.add(deckListMenu, 1, 4);
+//        grid.add(acceptButton, 1, 5);
+//        grid.add(cancelButton, 2, 5);
+//
+//        Stage window = createWindow(primaryStage, "Edit Card", grid);
+//
+//        acceptButton.setOnAction(_ -> {
+//            try {
+//                if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
+//                    viewModel.editCard(cardFrontText.getText(), cardBackText.getText(), deckListMenu.getValue(), flashcard.getCardID());
+//                    flashcard.setFront(cardFrontText.getText());
+//                    flashcard.setBack(cardBackText.getText());
+//                }
+//            } catch (SQLException e) {
+//                throw new RuntimeException(e);
+//            }
+//            window.close();
+//            refreshList(); // Update the UI after closing edit window
+//        });
+//
+//        cancelButton.setOnAction(_ -> window.close());
+//    }
+
+    // Refactored editWindow function
+    private void editWindow(Flashcard flashcardToEdit) { // Accepts the Flashcard object directly
+        // The owner of this window is the 'cardManagementWindow' stage, not the HBox.
+        // It's better to use the 'primaryStage' reference or the stage that opened this management window.
+        Stage ownerStage = (Stage) closeButton.getScene().getWindow(); // Get the current stage of the management window
 
         GridPane grid = createGrid();
 
         Label cardFront = new Label("Card Front");
-        TextField cardFrontText = new TextField(flashcard.getFront());
+        TextField cardFrontText = new TextField(flashcardToEdit.getFront());
         Label cardBack = new Label("Card Back");
-        TextField cardBackText = new TextField(flashcard.getBack());
+        TextField cardBackText = new TextField(flashcardToEdit.getBack());
 
         Label deckListLabel = new Label("Deck");
-        ComboBox<String> deckListMenu = new ComboBox<>(deckList);
-        deckListMenu.setValue(flashcard.getDeckName());
+        ComboBox<String> deckListMenu = new ComboBox<>(deckList); // Use the deckList from the View
+        deckListMenu.setValue(flashcardToEdit.getDeckName()); // Set current deck
 
         Button acceptButton = createButton("Accept", 75, 25);
         Button cancelButton = createButton("Cancel", 75, 25);
@@ -340,20 +425,26 @@ public class FlashcardView {
         grid.add(acceptButton, 1, 5);
         grid.add(cancelButton, 2, 5);
 
-        Stage window = createWindow(primaryStage, "Edit Card", grid);
+        Stage window = createWindow(ownerStage, "Edit Card", grid);
 
         acceptButton.setOnAction(_ -> {
             try {
                 if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
-                    viewModel.editCard(cardFrontText.getText(), cardBackText.getText(), deckListMenu.getValue(), flashcard.getCardID());
-                    flashcard.setFront(cardFrontText.getText());
-                    flashcard.setBack(cardBackText.getText());
+                    // Call the ViewModel to update the card in the database and ObservableList
+                    viewModel.editCard(
+                            cardFrontText.getText(),
+                            cardBackText.getText(),
+                            deckListMenu.getValue(),
+                            flashcardToEdit.getCardID()
+                    );
+                    // No need to manually call flashcard.setFront/setBack here in the View
+                    // because viewModel.updateCard already does that, which triggers TableView update.
                 }
             } catch (SQLException e) {
-                throw new RuntimeException(e);
+                showErrorDialog("Error updating card: " + e.getMessage()); // Use error dialog
+                // Do NOT throw RuntimeException here, handle it gracefully for the user.
             }
             window.close();
-            refreshList(); // Update the UI after closing edit window
         });
 
         cancelButton.setOnAction(_ -> window.close());

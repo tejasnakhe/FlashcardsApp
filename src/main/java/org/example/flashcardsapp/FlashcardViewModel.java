@@ -1,5 +1,8 @@
 package org.example.flashcardsapp;
 
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+
 import java.io.File;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
@@ -7,9 +10,27 @@ import java.util.List;
 
 public class FlashcardViewModel {
     private final FlashcardDAO dao;
+    private final ObservableList<Flashcard> observableCards; // This is the list the TableView binds to
 
     public FlashcardViewModel(FlashcardDAO dao) {
         this.dao = dao;
+        // Initialize the observable list. FXCollections.observableArrayList() creates a list
+        // that automatically notifies its listeners (like TableView) when it changes.
+        this.observableCards = FXCollections.observableArrayList();
+        loadAllCards();
+    }
+
+    // This method is exposed to the View for binding
+    public ObservableList<Flashcard> getObservableCards() {
+        return observableCards;
+    }
+
+    // Method to load/reload all cards from the database
+    public void loadAllCards() {
+        List<Flashcard> cardsFromDB = dao.getAvailableCards(); // Get all cards from your DAO
+        // Use setAll() to replace the entire content of the observable list.
+        // This is efficient and triggers a single update event for the TableView.
+        observableCards.setAll(cardsFromDB);
     }
 
     protected void createNewCard(String front, String back, String deck) throws SQLException {
@@ -38,10 +59,20 @@ public class FlashcardViewModel {
 
     protected void editCard(String front, String back, String deck, String cardid) throws SQLException {
         dao.editCard(front, back, deck, cardid);
+        for (Flashcard card : observableCards) {
+            if (card.getCardID().equals(cardid)) {
+                // By calling set() on the StringProperty, the TableView (listening to this property)
+                // will automatically update the cell.
+                card.frontProperty().set(front);
+                card.backProperty().set(back);
+                break;
+            }
+        }
     }
 
-    protected void deleteCard(String cardid) throws SQLException {
-        dao.deleteCard(cardid);
+    protected void deleteCard(String cardId) throws SQLException {
+        dao.deleteCard(cardId);
+        observableCards.removeIf(card -> card.getCardID().equals(cardId));
     }
 
     protected void deleteDeck(String deckname) throws SQLException {
