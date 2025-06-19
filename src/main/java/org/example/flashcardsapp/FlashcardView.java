@@ -263,15 +263,20 @@ public class FlashcardView {
         TableColumn<Flashcard, String> backColumn = new TableColumn<>("Back");
         backColumn.setCellValueFactory(new PropertyValueFactory<>("back")); // Binds to Flashcard.backProperty() or getBack()
 
+        // DeckName Column
+        TableColumn<Flashcard, String> deckColumn = new TableColumn<>("Deck");
+        deckColumn.setCellValueFactory(new PropertyValueFactory<>("deckName"));
+
         // Add only the display columns to the TableView
         tableView.getColumns().add(frontColumn);
         tableView.getColumns().add(backColumn);
+        tableView.getColumns().add(deckColumn);
 
         // Bind the TableView's items to the ViewModel's observable list
         tableView.setItems(viewModel.getObservableCards());
 
         // Double-click on a row to open the edit window
-        tableView.setRowFactory(tv -> {
+        tableView.setRowFactory(_ -> {
             TableRow<Flashcard> row = new TableRow<>();
             row.setOnMouseClicked(event -> {
                 if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2 && (!row.isEmpty())) {
@@ -287,7 +292,7 @@ public class FlashcardView {
 
         vbox.getChildren().addAll(tableView, closeButton);
 
-        Stage window = createWindow(primaryStage, "Manage Cards", vbox, 300, 350);
+        Stage window = createWindow(primaryStage, "Manage Cards", vbox, 350, 400);
         closeButton.setOnAction(_ -> window.close());
     }
 
@@ -624,7 +629,10 @@ public class FlashcardView {
         window.initModality(Modality.APPLICATION_MODAL);
         window.initOwner(primaryStage);
 
-        window.setScene(new Scene(new StackPane(node), prefWidth, prefHeight));
+        Scene scene = new Scene(new StackPane(node), prefWidth, prefHeight);
+//        scene.getStylesheets().add(getClass().getResource("/styles.css").toExternalForm());
+
+        window.setScene(scene);
         window.sizeToScene();
         window.show();
 

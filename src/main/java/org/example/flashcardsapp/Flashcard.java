@@ -14,7 +14,7 @@ public class Flashcard {
     @Expose
     @SerializedName("Back") private StringProperty back;
     @Expose
-    @SerializedName("DeckName") private String deckName;
+    @SerializedName("DeckName") private StringProperty deckName;
     int reviewInterval;
     double stability;
     double difficulty;
@@ -37,7 +37,7 @@ public class Flashcard {
         this.cardID = cardID;
         this.front = new SimpleStringProperty(front);
         this.back = new SimpleStringProperty(back);
-        this.deckName = deckName;
+        this.deckName = new SimpleStringProperty(deckName);
         this.reviewInterval = 1;
         this.stability = 2.5;
         this.difficulty = 1.0;
@@ -70,8 +70,10 @@ public class Flashcard {
     }
 
     public String getDeckName() {
-        return deckName;
+        return deckName.get();
     }
+
+    public StringProperty deckNameProperty() { return deckName; }
 
     public int getReviewInterval() {
         return reviewInterval;
