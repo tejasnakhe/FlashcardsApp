@@ -54,20 +54,20 @@ public class FlashcardView {
 
         if (!deckList.isEmpty()) refreshList();
 
-        Button createNewCard = createButton("Create New", 300, 30);
-        createNewCard.setOnAction(_ -> createNewCardWindow(vbox));
-
         Button cardManagement = createButton("Manage Cards", 300, 30);
-        cardManagement.setOnAction(_ -> cardManagementWindow(primaryStage));
+        cardManagement.setOnAction(_ -> createNewCardWindow(vbox));
 
         Button deckManagement = createButton("Manage Decks", 300, 30);
         deckManagement.setOnAction(_ -> deckManagementWindow(primaryStage));
+
+        Button cardBrowser = createButton("Card Browser", 300, 30);
+        cardBrowser.setOnAction(_ -> cardBrowserWindow(primaryStage));
 
         Button exitProgram = createButton("Exit", 300, 30);
         exitProgram.setOnAction(_ -> primaryStage.close());
 
         Region spacer = createRegion();
-        vbox.getChildren().addAll(spacer, createNewCard, cardManagement, deckManagement, exitProgram);
+        vbox.getChildren().addAll(spacer, cardManagement, deckManagement, cardBrowser, exitProgram);
 
         return vbox;
     }
@@ -248,7 +248,7 @@ public class FlashcardView {
         cancelButton.setOnAction(_ -> window.close());
     }
 
-    private void cardManagementWindow(Stage primaryStage) {
+    private void cardBrowserWindow(Stage primaryStage) {
         VBox vbox = createVBox();
         Button closeButton = createButton("Close", 125, 35);
 
