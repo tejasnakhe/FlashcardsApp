@@ -26,6 +26,7 @@ public class FlashcardDAO {
 
     protected void createCard(String front, String back, String deck) throws SQLException {
         String insertSQL = "INSERT INTO Cards(CardID, Front, Back, IsReviewable) VALUES (?, ?, ?, 1)";
+        String insertdetailsSQL = "INSERT INTO CardDetails(CardID) VALUES (?)";
         PreparedStatement jdbcprepstmt = null;
         String id = "CD" + UUID.randomUUID().toString().replace("-", "");
 
@@ -34,6 +35,12 @@ public class FlashcardDAO {
             jdbcprepstmt.setString(1, id);
             jdbcprepstmt.setString(2, front);
             jdbcprepstmt.setString(3, back);
+
+            jdbcprepstmt.executeUpdate();
+            jdbcconn.commit();
+
+            jdbcprepstmt = jdbcconn.prepareStatement(insertdetailsSQL);
+            jdbcprepstmt.setString(1, id);
 
             jdbcprepstmt.executeUpdate();
             jdbcconn.commit();
