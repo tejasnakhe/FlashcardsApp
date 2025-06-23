@@ -297,12 +297,20 @@ public class FlashcardView {
     }
 
     private void editWindow(Stage primaryStage, Flashcard flashcardToEdit) {
-        GridPane grid = createGrid();
+        VBox vBox = new VBox(25);
+        vBox.setPadding(new Insets(15, 15, 15, 15));
+        GridPane grid = new GridPane();
+        grid.setVgap(10);
+        grid.setHgap(10);
 
         Label cardFront = new Label("Card Front");
         TextField cardFrontText = new TextField(flashcardToEdit.getFront());
         Label cardBack = new Label("Card Back");
-        TextField cardBackText = new TextField(flashcardToEdit.getBack());
+
+        TextArea cardBackText = new TextArea(flashcardToEdit.getBack());
+        cardBackText.setWrapText(true);
+        cardBackText.setPrefRowCount(2);
+        cardBackText.setPrefColumnCount(1);
 
         Label deckListLabel = new Label("Deck");
         ComboBox<String> deckListMenu = new ComboBox<>(deckList); // Use the deckList from the View
@@ -310,6 +318,8 @@ public class FlashcardView {
 
         Button acceptButton = createButton("Accept", 75, 25);
         Button cancelButton = createButton("Cancel", 75, 25);
+        HBox hBox = new HBox(40, acceptButton, cancelButton);
+        hBox.setAlignment(Pos.BOTTOM_CENTER);
 
         grid.add(cardFront, 0, 1);
         grid.add(cardFrontText, 1, 1);
@@ -317,10 +327,9 @@ public class FlashcardView {
         grid.add(cardBackText, 1, 3);
         grid.add(deckListLabel, 0, 4);
         grid.add(deckListMenu, 1, 4);
-        grid.add(acceptButton, 1, 5);
-        grid.add(cancelButton, 2, 5);
 
-        Stage window = createWindow(primaryStage, "Edit Card", grid);
+        vBox.getChildren().addAll(grid, hBox);
+        Stage window = createWindow(primaryStage, "Edit Card", vBox);
 
         acceptButton.setOnAction(_ -> {
             try {
