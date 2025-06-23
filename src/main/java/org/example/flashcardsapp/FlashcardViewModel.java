@@ -10,27 +10,38 @@ import java.util.List;
 
 public class FlashcardViewModel {
     private final FlashcardDAO dao;
-    private final ObservableList<Flashcard> observableCards; // This is the list the TableView binds to
+    private final ObservableList<Flashcard> availableCards; // This is the list the TableView binds to
+    private final ObservableList<String> deckList;
 
     public FlashcardViewModel(FlashcardDAO dao) {
         this.dao = dao;
         // Initialize the observable list. FXCollections.observableArrayList() creates a list
         // that automatically notifies its listeners (like TableView) when it changes.
-        this.observableCards = FXCollections.observableArrayList();
+        this.availableCards = FXCollections.observableArrayList();
+        this.deckList = FXCollections.observableArrayList();
         loadAllCards();
+        loadAllDecks();
     }
 
     // This method is exposed to the View for binding
-    public ObservableList<Flashcard> getObservableCards() {
-        return observableCards;
+    public ObservableList<Flashcard> getAvailableCards() {
+        return availableCards;
     }
 
-    // Method to load/reload all cards from the database
+    public ObservableList<String> getDeckList() {
+        return deckList;
+    }
+
     public void loadAllCards() {
         List<Flashcard> availableCards = dao.getAvailableCards(); // Get all cards from your DAO
         // Use setAll() to replace the entire content of the observable list.
         // This is efficient and triggers a single update event for the TableView.
-        observableCards.setAll(availableCards);
+        this.availableCards.setAll(availableCards);
+    }
+
+    public void loadAllDecks() {
+        List<String> availableDecks = dao.getDeckList();
+        this.deckList.setAll(availableDecks);
     }
 
     protected void createNewCard(String front, String back, String deck) throws SQLException {
@@ -53,13 +64,9 @@ public class FlashcardViewModel {
         dao.updateReviewableStatus(cardId);
     }
 
-    protected List<Flashcard> getAvailableCards() {
-        return dao.getAvailableCards();
-    }
-
     protected void editCard(String front, String back, String deck, String cardid) throws SQLException {
         dao.editCard(front, back, deck, cardid);
-        for (Flashcard card : observableCards) {
+        for (Flashcard card : availableCards) {
             if (card.getCardID().equals(cardid)) {
                 // By calling set() on the StringProperty, the TableView (listening to this property)
                 // will automatically update the cell.
@@ -73,7 +80,7 @@ public class FlashcardViewModel {
 
     protected void deleteCard(String cardId) throws SQLException {
         dao.deleteCard(cardId);
-        observableCards.removeIf(card -> card.getCardID().equals(cardId));
+        availableCards.removeIf(card -> card.getCardID().equals(cardId));
     }
 
     protected void deleteDeck(String deckname) throws SQLException {
@@ -82,10 +89,6 @@ public class FlashcardViewModel {
 
     protected List<Flashcard> getReviewableCardInfo(String deckname) throws SQLException {
         return dao.getReviewableCardInfo(deckname);
-    }
-
-    protected List<String> getDeckList() {
-        return dao.getDeckList();
     }
 
     protected void exportToCSV(String deck, File file) throws SQLException {

@@ -33,7 +33,7 @@ public class FlashcardView {
     }
 
     public VBox initializeMainWindow(Stage primaryStage) {
-        deckList = FXCollections.observableArrayList(viewModel.getDeckList());
+        deckList = viewModel.getDeckList();
         cardMap = new HashMap<>();
         VBox vbox = createVBox();
         cardBox.put(vbox, "Main");
@@ -51,8 +51,6 @@ public class FlashcardView {
                 }
             }
         });
-
-        if (!deckList.isEmpty()) refreshList();
 
         Button cardManagement = createButton("Manage Cards", 300, 30);
         cardManagement.setOnAction(_ -> createNewCardWindow(vbox));
@@ -83,7 +81,7 @@ public class FlashcardView {
                     "-fx-background-radius: 15px;");
 
             card.setLeft(new Text(deck));
-            for (Flashcard availableCard : viewModel.getObservableCards()) {
+            for (Flashcard availableCard : viewModel.getAvailableCards()) {
                 viewModel.updateReviewStatus(availableCard.getCardID());
             }
             card.setRight(new Text(viewModel.getTotalReviewableCards(deck)));
@@ -273,7 +271,7 @@ public class FlashcardView {
         tableView.getColumns().add(deckColumn);
 
         // Bind the TableView's items to the ViewModel's observable list
-        tableView.setItems(viewModel.getObservableCards());
+        tableView.setItems(viewModel.getAvailableCards());
 
         // Double-click on a row to open the edit window
         tableView.setRowFactory(_ -> {
@@ -424,7 +422,7 @@ public class FlashcardView {
             if (confirmDelete) {
                 try {
                     // Transfer all cards from the deck being deleted to the 'Default' deck
-                    for (Flashcard card : viewModel.getObservableCards()) {
+                    for (Flashcard card : viewModel.getAvailableCards()) {
                         if(card.getDeckName().equals(deckname)) {
                             viewModel.editCard(card.getFront(),
                                     card.getBack(),
