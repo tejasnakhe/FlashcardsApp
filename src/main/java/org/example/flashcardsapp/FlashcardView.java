@@ -242,7 +242,7 @@ public class FlashcardView {
                 refreshList();
                 window.close();
             } catch (SQLException e) {
-                showErrorDialog("Duplicate Card Found !!!");
+                System.err.println("Duplicate card found: " + e.getMessage());
             }
         });
         cancelButton.setOnAction(_ -> window.close());
@@ -345,7 +345,7 @@ public class FlashcardView {
                     // because viewModel.updateCard already does that, which triggers TableView update.
                 }
             } catch (SQLException e) {
-                showErrorDialog("Error updating card: " + e.getMessage()); // Use error dialog
+                System.err.println("Error updating card: " + e.getMessage());
             }
             window.close();
         });
@@ -419,12 +419,25 @@ public class FlashcardView {
 
         Stage window = createWindow(primaryStage, "Manage " + deckname, vbox, 375, 350);
         deleteDeck.setOnAction(_ -> {
-            try {
-                viewModel.deleteDeck(deckname);
-                deckList.remove(deckname);
-                window.close();
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
+            boolean confirmDelete = showConfirmationDialog("Confirm Deletion",
+                    "Are you sure you want to delete the deck '" + deckname + "' ?. \nThis action is irreversible.");
+            if (confirmDelete) {
+                try {
+                    // Transfer all cards from the deck being deleted to the 'Default' deck
+                    for (Flashcard card : viewModel.getObservableCards()) {
+                        if(card.getDeckName().equals(deckname)) {
+                            viewModel.editCard(card.getFront(),
+                                    card.getBack(),
+                                    "Default",
+                                    card.getCardID());
+                        }
+                    }
+                    viewModel.deleteDeck(deckname);
+                    deckList.remove(deckname);
+                    window.close();
+                } catch (SQLException e) {
+                    System.err.println("Error deleting deck: " + e.getMessage());
+                }
             }
         });
         closeButton.setOnAction(_ -> window.close());
@@ -600,12 +613,27 @@ public class FlashcardView {
         }
     }
 
-    private void showErrorDialog(String message) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle("Critical Error");
-        alert.setHeaderText("Duplicate Entry");
+    private Boolean showConfirmationDialog(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
         alert.setContentText(message);
-        alert.showAndWait();
+
+        // Get the DialogPane of the alert
+        DialogPane dialogPane = alert.getDialogPane();
+
+        // Look up the Label node that displays the content text & apply the desired inline CSS style to it.
+        Label contentLabel = (Label) dialogPane.lookup(".content.label");
+        if (contentLabel != null) {
+            contentLabel.setStyle("-fx-font-size: 14px;"); // Adjust font size and weight as needed
+            // You can add more styles, e.g., "-fx-font-family: 'Arial'; -fx-text-fill: #333;"
+        }
+
+        // Show the dialog and wait for user response
+        Optional<ButtonType> result = alert.showAndWait();
+
+        // Check which button was pressed and return true if OK, false otherwise
+        return result.isPresent() && result.get() == ButtonType.OK;
     }
 
     private Button createButton(String displayText, double width, double height) {

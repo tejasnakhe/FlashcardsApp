@@ -65,6 +65,7 @@ public class FlashcardViewModel {
                 // will automatically update the cell.
                 card.frontProperty().set(front);
                 card.backProperty().set(back);
+                card.deckNameProperty().set(deck);
                 break;
             }
         }
