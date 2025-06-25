@@ -31,8 +31,7 @@ public class FlashcardDAO {
                 "        Front TEXT NOT NULL,\n" +
                 "        Back TEXT NOT NULL,\n" +
                 "        IsReviewable INTEGER DEFAULT NULL,\n" +
-                "        CreationDate TEXT DEFAULT CURRENT_TIMESTAMP,\n" +
-                "        NextReviewDate TEXT DEFAULT NULL\n" +
+                "        CreationDate TEXT DEFAULT CURRENT_TIMESTAMP\n" +
                 ")";
         String createDecksTable = "CREATE TABLE IF NOT EXISTS Decks (\n" +
                 "            DeckID TEXT PRIMARY KEY,\n" +
@@ -47,11 +46,20 @@ public class FlashcardDAO {
                 "    FOREIGN KEY (DeckID) REFERENCES Decks(DeckID) ON DELETE CASCADE,\n" +
                 "    FOREIGN KEY (CardID) REFERENCES Cards(CardID) ON DELETE CASCADE\n" +
                 ")";
+        String createCardDetailsTable = "CREATE TABLE IF NOT EXISTS CardDetails (\n" +
+                "        CardID TEXT PRIMARY KEY,\n" +
+                "        Repetitions INTEGER DEFAULT 0,\n" +
+                "        LastReviewDate TEXT DEFAULT CURRENT_TIMESTAMP,\n" +
+                "        NextReviewDate TEXT DEFAULT CURRENT_TIMESTAMP,\n" +
+                "        ReviewInterval INTEGER DEFAULT 1,\n" +
+                "        FOREIGN KEY (CardID) REFERENCES Cards(CardID) ON DELETE CASCADE\n" +
+                ")";
 
         try (Statement stmt = jdbcconn.createStatement()) {
             stmt.executeUpdate(createCardsTable);
             stmt.executeUpdate(createDecksTable);
             stmt.executeUpdate(createCardDeckTable);
+            stmt.executeUpdate(createCardDetailsTable);
         } catch (SQLException e) {
             e.printStackTrace();
         }
@@ -88,7 +96,7 @@ public class FlashcardDAO {
     }
 
     protected void createDeck(String name) throws SQLException {
-        String insertSQL = "INSERT IGNORE INTO Decks(DeckID, DeckName) VALUES (?, ?)";
+        String insertSQL = "INSERT OR IGNORE INTO Decks(DeckID, DeckName) VALUES (?, ?)";
         PreparedStatement jdbcprepstmt = null;
 
         try {
