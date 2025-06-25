@@ -1,322 +1,179 @@
 package org.example.flashcardsapp;
 
-import javafx.collections.FXCollections;
-import javafx.collections.ListChangeListener;
-import javafx.collections.ObservableList;
+import javafx.collections.*;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.input.MouseButton;
 import javafx.scene.layout.*;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
+import javafx.stage.FileChooser;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
 import java.sql.SQLException;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 
 public class FlashcardView {
-    private BorderPane card;
-    private Button exitButton;
     private final FlashcardViewModel viewModel;
     private List<Flashcard> reviewableCards;
-    private ObservableList<Flashcard> availableCards;
     private ObservableList<String> deckList;
+    private final ObservableMap<Node, String> cardBox = FXCollections.observableHashMap();
     private Map<String, BorderPane> cardMap;
     private int currentCard = 0;
+    private java.io.File selectedFile = null;
 
     public FlashcardView(FlashcardViewModel viewModel) {
         this.viewModel = viewModel;
     }
 
     public VBox initializeMainWindow(Stage primaryStage) {
-        deckList = FXCollections.observableArrayList(viewModel.getDeckList());
+        deckList = viewModel.getDeckList();
         cardMap = new HashMap<>();
         VBox vbox = createVBox();
+        vbox.setFillWidth(false);
+        cardBox.put(vbox, "Main");
 
-        Button createNewCard = createButton("Create New", 300, 30);
-        createNewCard.setOnAction(_ -> createNewCardWindow(vbox));
+        deckList.addListener((ListChangeListener<String>) change -> {
+            while (change.next()) {
+                for (Node box : cardBox.keySet()) {
+                    try {
+                        buildDeckCards((VBox) box, cardBox.get(box));
+                    } catch (SQLException e) {
+                        throw new RuntimeException(e);
+                    }
+                }
+            }
+        });
 
-        Button cardManagement = createButton("Manage Cards", 300, 30);
-        cardManagementWindow(primaryStage, cardManagement);
+        if (!deckList.isEmpty()) {
+            refreshList();
+        }
+
+        Button createNew = createButton("Create New", 300, 30);
+        createNew.setOnAction(_ -> createNewObjectWindow(primaryStage, vbox));
+
+        Button deckManagement = createButton("Manage Decks", 300, 30);
+        deckManagement.setOnAction(_ -> deckManagementWindow(primaryStage));
+
+        Button cardBrowser = createButton("Card Browser", 300, 30);
+        cardBrowser.setOnAction(_ -> cardBrowserWindow(primaryStage));
 
         Button exitProgram = createButton("Exit", 300, 30);
         exitProgram.setOnAction(_ -> primaryStage.close());
 
-        if (!deckList.isEmpty()) {
-            buildDeckCards(primaryStage, vbox);
-        }
-
-        Button reset = createButton("Reset", 300, 30);
-        reset.setOnAction(_ -> {
-            try {
-                for (String deck : deckList) {
-                    card = cardMap.get(deck);
-                    viewModel.resetReviewStatus(!Objects.equals(updateReviewableCards(deck), "0") && !updateReviewableCards(deck).isBlank(), deck);
-                    updateReviewableCards(deck);
-                }
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
-        });
-
         Region spacer = createRegion();
-        vbox.getChildren().addAll(spacer, createNewCard, cardManagement, reset, exitProgram);
+        vbox.getChildren().addAll(spacer, createNew, deckManagement, cardBrowser, exitProgram);
 
         return vbox;
     }
 
-    private void buildDeckCards(Stage primaryStage, VBox vbox) {
-        refreshList();
-        for (String deck : deckList) {
-            if (cardMap.containsKey(deck)) {
-                continue;
-            }
-            card = new BorderPane();
-            card.setStyle("-fx-background-color: #eeeeee; " +
-                    "-fx-padding: 15px; " +
-                    "-fx-border-color: #cccccc; " +
-                    "-fx-border-radius: 15px; " +
-                    "-fx-background-radius: 15px;");
+    private void createNewObjectWindow(Stage primaryStage, VBox mainBox) {
+        VBox vBox = createVBox();
 
-            if (updateReviewableCards(deck) != null &&
-                    !updateReviewableCards(deck).isBlank() &&
-                    !Objects.equals(updateReviewableCards(deck), "0")) {
-                card.setOnMouseClicked(_ -> {
-                    try {
-                        reviewWindow(primaryStage, deck);
-                    } catch (SQLException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+        Button createCard = createButton("Create Card", 300, 30);
+        createCard.setOnAction(_ -> createNewCardWindow(mainBox));
+
+        Button createDeck = createButton("Create Deck", 300, 30);
+        createDeck.setOnAction(_ -> createNewDeckWindow(primaryStage));
+
+        Button closeWindow = createButton("Close", 300, 30);
+
+        vBox.getChildren().addAll(createCard, createDeck, closeWindow);
+
+        Stage window = createWindow(primaryStage, "Create New", vBox);
+        closeWindow.setOnAction(_ -> window.close());
+    }
+
+    private void buildDeckCards(VBox vbox, String context) throws SQLException {
+        vbox.getChildren().removeIf(node -> node instanceof BorderPane);
+        for (String deck : deckList) {
+            BorderPane card = new BorderPane();
+            card.setStyle("-fx-background-color: #eeeeee; " +
+                    "-fx-padding: 5px 20px 5px 20px; " +
+                    "-fx-border-color: #cccccc; " +
+                    "-fx-border-radius: 35px; " +
+                    "-fx-background-radius: 35px;");
+
+            // Set the desired fixed height
+            double desiredHeight = 35;
+            double desiredWidth = 300;
+
+            // Set preferred, min, and max height to ensure it's exactly 35px tall
+            card.setPrefHeight(desiredHeight);
+            card.setMinHeight(desiredHeight);
+            card.setMaxHeight(desiredHeight);
+
+            card.setPrefWidth(desiredWidth);
+            card.setMinWidth(desiredWidth);
+            card.setMaxWidth(desiredWidth);
+
+            // --- Left Content (Text) ---
+            Text deckText = new Text(deck);
+            // It's good practice to explicitly set font size for Text nodes
+            // even if using system font, to ensure it fits the small height.
+            deckText.setFont(Font.font("Ubuntu Sans", 13)); // Explicitly use "System" font family, 12pt size
+
+            // Wrap the Text in a StackPane to vertically center it
+            StackPane leftWrapper = new StackPane(deckText);
+            leftWrapper.setAlignment(Pos.CENTER_LEFT); // Center vertically, align left horizontally
+            // Ensure wrapper takes full height of the BorderPane slot
+            leftWrapper.setMaxHeight(Double.MAX_VALUE);
+            card.setLeft(leftWrapper);
+
+            // --- Right Content (Text) ---
+            Text totalCardsText = new Text(String.valueOf(viewModel.getTotalReviewableCards(deck)));
+            totalCardsText.setFont(Font.font("Ubuntu Sans", 13)); // Explicitly use "System" font family, 12pt size
+
+            // Wrap the Text in a StackPane to vertically center it
+            StackPane rightWrapper = new StackPane(totalCardsText);
+            rightWrapper.setAlignment(Pos.CENTER_RIGHT); // Center vertically, align right horizontally
+            // Ensure wrapper takes full height of the BorderPane slot
+            rightWrapper.setMaxHeight(Double.MAX_VALUE);
+            card.setRight(rightWrapper);
+
+            //card.setLeft(new Text(deck));
+            for (Flashcard availableCard : viewModel.getAvailableCards()) {
+                viewModel.updateReviewStatus(availableCard.getCardID());
+            }
+            //card.setRight(new Text(viewModel.getTotalReviewableCards(deck)));
+
+            switch (context) {
+                case "Main":
+                    card.setOnMouseClicked(_ -> {
+                        try {
+                            reviewWindow((Stage) vbox.getScene().getWindow(), deck);
+                        } catch (SQLException e) {
+                            throw new RuntimeException("Review Exception Thrown " + e.getMessage());
+                        }
+                    });
+                    break;
+                case "Deck Management":
+                    card.setOnMouseClicked(_ -> {
+                        selectedDeckManagementWindow((Stage) vbox.getScene().getWindow(), deck);
+                    });
+                    break;
+
+                default:
+                    break;
             }
 
             vbox.getChildren().addFirst(card);
-            cardMap.put(deck, card);
+            vbox.layout();
+            if (!cardMap.containsKey(deck)) {
+                cardMap.put(deck, card);
+            }
         }
-    }
-
-    private void createNewCardWindow(VBox mainWindow) {
-        Stage primaryStage = (Stage) mainWindow.getScene().getWindow();
-        GridPane grid = createGrid();
-
-        Label cardFront = new Label("Card Front");
-        TextField cardFrontText = new TextField();
-        Label cardBack = new Label("Card Back");
-        TextField cardBackText = new TextField();
-        cardBackText.setFont(Font.font("Noto Sans CJK KR", 14));
-
-        Label deckListLabel = new Label("Deck");
-        ComboBox<String> deckListMenu = new ComboBox<>(deckList);
-        deckListMenu.getItems().add("Create New...");
-        deckListMenu.setOnAction(_ -> {
-            if ("Create New...".equals(deckListMenu.getValue())) {
-                createNewDeckWindow(primaryStage, deckListMenu);
-            }
-        });
-
-        Button acceptButton = createButton("Accept", 75, 25);
-        Button cancelButton = createButton("Cancel", 75, 25);
-
-        grid.add(cardFront, 0, 1);
-        grid.add(cardFrontText, 1, 1);
-        grid.add(cardBack, 0, 3);
-        grid.add(cardBackText, 1, 3);
-        grid.add(deckListLabel, 0, 4);
-        grid.add(deckListMenu, 1, 4);
-        grid.add(acceptButton, 1, 5);
-        grid.add(cancelButton, 2, 5);
-
-        Stage window = createWindow(primaryStage, "New Card", grid);
-
-        acceptButton.setOnAction(_ -> {
-            try {
-                if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
-                    viewModel.createNewCard(cardFrontText.getText(), cardBackText.getText(), deckListMenu.getValue());
-                    cardFrontText.clear();
-                    cardBackText.clear();
-                }
-                buildDeckCards(primaryStage, mainWindow);
-                updateReviewableCards(deckListMenu.getValue());
-//                card.setOnMouseClicked(_ -> {
-//                    try {
-//                        reviewWindow(primaryStage, "Default");
-//                    } catch (SQLException e) {
-//                        throw new RuntimeException(e);
-//                    }
-//                });
-                refreshList();
-                window.close();
-            } catch (SQLException e) {
-                showErrorDialog("Duplicate Card Found !!!");
-            }
-        });
-        cancelButton.setOnAction(_ -> window.close());
-    }
-
-    private void createNewDeckWindow(Stage primaryStage, ComboBox<String> deckList) {
-        GridPane grid = createGrid();
-
-        Button acceptButton = createButton("Accept", 75, 25);
-        Button cancelButton = createButton("Cancel", 75, 25);
-
-        Label deckName = new Label("Deck Name:");
-        TextField deckNameText = new TextField();
-        deckNameText.setPromptText("Type new item here");
-
-        grid.add(deckName, 0, 1);
-        grid.add(deckNameText, 1, 1);
-        grid.add(acceptButton, 1, 3);
-        grid.add(cancelButton, 2, 3);
-
-        Stage window = createWindow(primaryStage, "Create New Deck", grid);
-
-        acceptButton.setOnAction(_ -> {
-            String newDeck = deckNameText.getText().trim();
-            if (!newDeck.isEmpty() && !deckList.getItems().contains(newDeck)) {
-                try {
-                    viewModel.createNewDeck(newDeck);
-                } catch (SQLException e) {
-                    throw new RuntimeException(e);
-                }
-                deckList.getItems().add(deckList.getItems().size() - 1, newDeck); // Add before "Add new item..."
-                deckList.setValue(newDeck); // Select newly added item
-            }
-            window.close();
-        });
-        cancelButton.setOnAction(_ -> window.close());
-    }
-
-    private void cardManagementWindow(Stage primaryStage, Button manageButton) {
-        availableCards = FXCollections.observableArrayList(viewModel.getAvailableCards());
-
-        VBox vbox = createVBox();
-        exitButton = createButton("Exit", 125, 35);
-
-        refreshCardWindow(vbox); // Populate UI initially
-
-        // ListChangeListener to detect changes and update UI
-        availableCards.addListener((ListChangeListener<Flashcard>) _ -> refreshCardWindow(vbox));
-
-        ScrollPane scrollPane = new ScrollPane(vbox);
-        scrollPane.setFitToWidth(true);
-        scrollPane.setPannable(true);
-
-        manageButton.setOnAction(_ -> {
-            Stage window = createWindow(primaryStage, "Manage Cards", scrollPane);
-            exitButton.setOnAction(_ -> window.close());
-        });
-    }
-
-    // Function to update the VBox when flashcards change
-    private void refreshCardWindow(VBox vbox) {
-        Region spacer = createRegion();
-        HBox exitBox = new HBox(spacer, exitButton);
-
-        vbox.getChildren().clear(); // Remove everything
-
-        for (Flashcard observableCard : availableCards) {
-            vbox.getChildren().add(createCardNode(observableCard)); // Add flashcards
-        }
-
-        vbox.getChildren().addAll(exitBox);
-        VBox.setMargin(exitBox, new Insets(35, 0, 0, 0));
-    }
-
-    // Function to create UI nodes for each flashcard
-    private Node createCardNode(Flashcard observableCard) {
-        HBox editcard = new HBox(10);
-        editcard.setPrefWidth(500);
-
-        Label Title = new Label(observableCard.getFront());
-        Region spacer = createRegion();
-
-        Button editButton = createButton("Edit", 50, 25);
-        editButton.setOnAction(_ -> editWindow(editcard, observableCard));
-
-        Button removeButton = createButton("Remove", 75, 25);
-        removeButton.setOnAction(_ -> {
-            try {
-                viewModel.deleteCard(observableCard.getCardID());
-                updateReviewableCards("Default");
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
-            refreshList();
-        });
-
-        editcard.getChildren().addAll(Title, spacer, editButton, removeButton);
-        editcard.setStyle("-fx-background-color: #eeeeee; " +
-                "-fx-padding: 15px; " +
-                "-fx-border-color: #cccccc; " +
-                "-fx-border-radius: 15px; " +
-                "-fx-background-radius: 15px;");
-        return editcard;
-    }
-
-    // Edit window where changes are made
-    private void editWindow(HBox editcard, Flashcard flashcard) {
-        Stage primaryStage = (Stage) editcard.getScene().getWindow();
-        ObservableList<String> deckList = FXCollections.observableArrayList(viewModel.getDeckList());
-
-        GridPane grid = createGrid();
-
-        Label cardFront = new Label("Card Front");
-        TextField cardFrontText = new TextField(flashcard.getFront());
-        Label cardBack = new Label("Card Back");
-        TextField cardBackText = new TextField(flashcard.getBack());
-
-        Label deckListLabel = new Label("Deck");
-        ComboBox<String> deckListMenu = new ComboBox<>(deckList);
-        deckListMenu.getItems().add("Create New...");
-        deckListMenu.setOnAction(_ -> {
-            if ("Create New...".equals(deckListMenu.getValue())) {
-                createNewDeckWindow(primaryStage, deckListMenu);
-            }
-        });
-
-        Button acceptButton = createButton("Accept", 75, 25);
-        Button cancelButton = createButton("Cancel", 75, 25);
-
-        grid.add(cardFront, 0, 1);
-        grid.add(cardFrontText, 1, 1);
-        grid.add(cardBack, 0, 3);
-        grid.add(cardBackText, 1, 3);
-        grid.add(deckListLabel, 0, 4);
-        grid.add(deckListMenu, 1, 4);
-        grid.add(acceptButton, 1, 5);
-        grid.add(cancelButton, 2, 5);
-
-        Stage window = createWindow(primaryStage, "Edit Card", grid);
-
-        acceptButton.setOnAction(_ -> {
-            try {
-                if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
-                    viewModel.editCard(cardFrontText.getText(), cardBackText.getText(), deckListMenu.getValue(), flashcard.getCardID());
-                    flashcard.setFront(cardFrontText.getText());
-                    flashcard.setBack(cardBackText.getText());
-                }
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
-            window.close();
-            refreshList(); // Update the UI after closing edit window
-        });
-
-        cancelButton.setOnAction(_ -> window.close());
-    }
-
-    // Refresh the list after edits
-    private void refreshList() {
-        availableCards.setAll(viewModel.getAvailableCards()); // Updates the ObservableList
-        deckList = FXCollections.observableArrayList(viewModel.getDeckList());
     }
 
     private void reviewWindow(Stage primaryStage, String deckname) throws SQLException {
         reviewableCards = viewModel.getReviewableCardInfo(deckname);
-        card = cardMap.get(deckname);
+        BorderPane card = cardMap.get(deckname);
         List<Button> buttonList = new ArrayList<>();
 
         Label Question = new Label("");
@@ -326,7 +183,7 @@ public class FlashcardView {
 
         Button repeatButton = createButton("Repeat", 75, 25);
         Button easyButton = createButton("Easy", 75, 25);
-        Button okayButton = createButton("Okay", 75, 25);
+        Button okayButton = createButton("Fair", 75, 25);
         Button hardButton = createButton("Hard", 75, 25);
         buttonList.add(repeatButton);
         buttonList.add(easyButton);
@@ -352,52 +209,20 @@ public class FlashcardView {
 
         Stage window = createWindow(primaryStage, "Card Review", vbox, 350, 300);
 
-        repeatButton.setOnAction(_ -> {
-            showAnswer.setDisable(currentCard >= reviewableCards.size());
-            Answer.setVisible(false);
-            hideButtons(buttonList);
-        });
-
         easyButton.setOnAction(_ -> {
-            try {
-                if (currentCard < reviewableCards.size()) {
-                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getFront());
-                }
-                currentCard++;
-                showAnswer.setDisable(currentCard >= reviewableCards.size());
-                hideButtons(buttonList);
-                updateReviewLabel(reviewableCards, Question, Answer);
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
+            reviewableCardAction(4, showAnswer, buttonList, Question, Answer);
         });
 
         okayButton.setOnAction(_ -> {
-            try {
-                if (currentCard < reviewableCards.size()) {
-                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getFront());
-                }
-                currentCard++;
-                showAnswer.setDisable(currentCard >= reviewableCards.size());
-                hideButtons(buttonList);
-                updateReviewLabel(reviewableCards, Question, Answer);
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
+            reviewableCardAction(3, showAnswer, buttonList, Question, Answer);
         });
 
         hardButton.setOnAction(_ -> {
-            try {
-                if (currentCard < reviewableCards.size()) {
-                    viewModel.setReviewableCards(reviewableCards.get(currentCard).getFront());
-                }
-                currentCard++;
-                showAnswer.setDisable(currentCard >= reviewableCards.size());
-                hideButtons(buttonList);
-                updateReviewLabel(reviewableCards, Question, Answer);
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
+            reviewableCardAction(1, showAnswer, buttonList, Question, Answer);
+        });
+
+        repeatButton.setOnAction(_ -> {
+            reviewableCardAction(0, showAnswer, buttonList, Question, Answer);
         });
 
         exitButton.setOnAction(_ -> {
@@ -405,10 +230,436 @@ public class FlashcardView {
                 card.setOnMouseClicked(_ -> {
                 });
             }
-            updateReviewableCards(deckname);
+            refreshList();
             currentCard = 0;
             window.close();
         });
+    }
+
+    private void reviewableCardAction(int recallQuality, Button showAnswer, List<Button> buttonList, Label Question, Label Answer) {
+        try {
+            reviewableCards.get(currentCard).updateFlashcard(recallQuality);
+
+            if (currentCard < reviewableCards.size()) {
+                viewModel.setReviewableCards(
+                        reviewableCards.get(currentCard).getCardID(),
+                        reviewableCards.get(currentCard).getNextReviewDate(),
+                        reviewableCards.get(currentCard).getReviewInterval(),
+                        reviewableCards.get(currentCard).getRepetitions()
+                );
+            }
+            currentCard++;
+            showAnswer.setDisable(currentCard >= reviewableCards.size());
+            hideButtons(buttonList);
+            updateReviewLabel(reviewableCards, Question, Answer);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private void createNewCardWindow(VBox mainWindow) {
+        Stage primaryStage = (Stage) mainWindow.getScene().getWindow();
+        GridPane grid = createGrid();
+
+        Label cardFront = new Label("Card Front");
+        TextField cardFrontText = new TextField();
+        Label cardBack = new Label("Card Back");
+        TextField cardBackText = new TextField();
+        cardBackText.setFont(Font.font("Noto Sans CJK KR", 14));
+
+        Label deckListLabel = new Label("Deck");
+        ComboBox<String> deckListMenu = new ComboBox<>(deckList);
+        deckListMenu.setValue(deckList.getLast());
+
+        Button acceptButton = createButton("Accept", 75, 25);
+        Button cancelButton = createButton("Cancel", 75, 25);
+
+        grid.add(cardFront, 0, 1);
+        grid.add(cardFrontText, 1, 1);
+        grid.add(cardBack, 0, 3);
+        grid.add(cardBackText, 1, 3);
+        grid.add(deckListLabel, 0, 4);
+        grid.add(deckListMenu, 1, 4);
+        grid.add(acceptButton, 1, 5);
+        grid.add(cancelButton, 2, 5);
+
+        Stage window = createWindow(primaryStage, "New Card", grid);
+
+        acceptButton.setOnAction(_ -> {
+            try {
+                if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
+                    viewModel.createNewCard(cardFrontText.getText(), cardBackText.getText(), deckListMenu.getValue());
+                    cardFrontText.clear();
+                    cardBackText.clear();
+                }
+                buildDeckCards(mainWindow, "Main");
+                updateReviewableCards(deckListMenu.getValue());
+                refreshList();
+                window.close();
+            } catch (SQLException e) {
+                System.err.println("Duplicate card found: " + e.getMessage());
+            }
+        });
+        cancelButton.setOnAction(_ -> window.close());
+    }
+
+    private void cardBrowserWindow(Stage primaryStage) {
+        VBox vbox = createVBox();
+        Button closeButton = createButton("Close", 125, 35);
+
+        TableView<Flashcard> tableView = new TableView<>();
+        tableView.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
+
+        // Front Column
+        TableColumn<Flashcard, String> frontColumn = new TableColumn<>("Front");
+        frontColumn.setCellValueFactory(new PropertyValueFactory<>("front")); // Binds to Flashcard.frontProperty() or getFront()
+
+        // Back Column
+        TableColumn<Flashcard, String> backColumn = new TableColumn<>("Back");
+        backColumn.setCellValueFactory(new PropertyValueFactory<>("back")); // Binds to Flashcard.backProperty() or getBack()
+
+        // DeckName Column
+        TableColumn<Flashcard, String> deckColumn = new TableColumn<>("Deck");
+        deckColumn.setCellValueFactory(new PropertyValueFactory<>("deckName"));
+
+        // Add only the display columns to the TableView
+        tableView.getColumns().add(frontColumn);
+        tableView.getColumns().add(backColumn);
+        tableView.getColumns().add(deckColumn);
+
+        // Bind the TableView's items to the ViewModel's observable list
+        tableView.setItems(viewModel.getAvailableCards());
+
+        // Double-click on a row to open the edit window
+        tableView.setRowFactory(_ -> {
+            TableRow<Flashcard> row = new TableRow<>();
+            row.setOnMouseClicked(event -> {
+                if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2 && (!row.isEmpty())) {
+                    Flashcard clickedCard = row.getItem();
+                    if (clickedCard != null) {
+                        cardManagementWindow(primaryStage, clickedCard);
+                    }
+                }
+            });
+            return row;
+        });
+
+        vbox.getChildren().addAll(tableView, closeButton);
+
+        Stage window = createWindow(primaryStage, "Card Browser", vbox, 350, 400);
+        closeButton.setOnAction(_ -> window.close());
+    }
+
+    private void cardManagementWindow(Stage primaryStage, Flashcard clickedCard) {
+        VBox vBox = createVBox();
+
+        Button editCard = createButton("Edit Card", 300, 30);
+        editCard.setOnAction(_ -> editWindow(primaryStage, clickedCard));
+
+        Button deleteCard = createButton("Delete Card", 300, 30);
+
+        Button closeWindow = createButton("Close", 300, 30);
+
+        vBox.getChildren().addAll(editCard, deleteCard, closeWindow);
+
+        Stage window = createWindow(primaryStage, "Manage Card", vBox);
+        deleteCard.setOnAction(_ -> {
+            try {
+                viewModel.deleteCard(clickedCard.getCardID());
+                window.close();
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        closeWindow.setOnAction(_ -> window.close());
+    }
+
+    private void editWindow(Stage primaryStage, Flashcard flashcardToEdit) {
+        VBox vBox = new VBox(25);
+        vBox.setPadding(new Insets(15, 15, 15, 15));
+        GridPane grid = new GridPane();
+        grid.setVgap(10);
+        grid.setHgap(10);
+
+        Label cardFront = new Label("Card Front");
+        TextField cardFrontText = new TextField(flashcardToEdit.getFront());
+        Label cardBack = new Label("Card Back");
+
+        TextArea cardBackText = new TextArea(flashcardToEdit.getBack());
+        cardBackText.setWrapText(true);
+        cardBackText.setPrefRowCount(2);
+        cardBackText.setPrefColumnCount(1);
+
+        Label deckListLabel = new Label("Deck");
+        ComboBox<String> deckListMenu = new ComboBox<>(deckList); // Use the deckList from the View
+        deckListMenu.setValue(flashcardToEdit.getDeckName()); // Set current deck
+
+        Button acceptButton = createButton("Accept", 75, 25);
+        Button cancelButton = createButton("Cancel", 75, 25);
+        HBox hBox = new HBox(40, acceptButton, cancelButton);
+        hBox.setAlignment(Pos.BOTTOM_CENTER);
+
+        grid.add(cardFront, 0, 1);
+        grid.add(cardFrontText, 1, 1);
+        grid.add(cardBack, 0, 3);
+        grid.add(cardBackText, 1, 3);
+        grid.add(deckListLabel, 0, 4);
+        grid.add(deckListMenu, 1, 4);
+
+        vBox.getChildren().addAll(grid, hBox);
+        Stage window = createWindow(primaryStage, "Edit Card", vBox);
+
+        acceptButton.setOnAction(_ -> {
+            try {
+                if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
+                    // Call the ViewModel to update the card in the database and ObservableList
+                    viewModel.editCard(
+                            cardFrontText.getText(),
+                            cardBackText.getText(),
+                            deckListMenu.getValue(),
+                            flashcardToEdit.getCardID()
+                    );
+                    // No need to manually call flashcard.setFront/setBack here in the View
+                    // because viewModel.updateCard already does that, which triggers TableView update.
+                }
+            } catch (SQLException e) {
+                System.err.println("Error updating card: " + e.getMessage());
+            }
+            window.close();
+        });
+
+        cancelButton.setOnAction(_ -> window.close());
+    }
+
+    private void deckManagementWindow(Stage primaryStage) {
+        VBox vbox = createVBox();
+        vbox.setFillWidth(false);
+        Button closeButton = createButton("Close", 200, 30);
+
+        Button createDeck = createButton("Create New Deck", 200, 30);
+        createDeck.setOnAction(_ -> createNewDeckWindow(primaryStage));
+
+        Button importDeck = createButton("Import Deck", 200, 30);
+        importDeck.setOnAction(_ -> importWindow(primaryStage));
+
+        Region spacer = createRegion();
+        vbox.getChildren().addAll(spacer, createDeck, importDeck, closeButton);
+        cardBox.put(vbox, "Deck Management");
+        if (!deckList.isEmpty()) refreshList();
+
+        Stage window = createWindow(primaryStage, "Manage Decks", vbox, 375, 450);
+        closeButton.setOnAction(_ -> window.close());
+    }
+
+    private void createNewDeckWindow(Stage primaryStage) {
+        GridPane grid = createGrid();
+        AtomicReference<String> newDeck = new AtomicReference<>("");
+
+        Button acceptButton = createButton("Accept", 75, 25);
+        Button cancelButton = createButton("Cancel", 75, 25);
+
+        Label deckName = new Label("Deck Name:");
+        TextField deckNameText = new TextField();
+        deckNameText.setPromptText("Type new item here");
+
+        grid.add(deckName, 0, 1);
+        grid.add(deckNameText, 1, 1);
+        grid.add(acceptButton, 1, 3);
+        grid.add(cancelButton, 2, 3);
+
+        Stage window = createWindow(primaryStage, "Create New Deck", grid);
+
+        acceptButton.setOnAction(_ -> {
+            newDeck.set(deckNameText.getText().trim());
+            if (!newDeck.get().isEmpty()) {
+                try {
+                    viewModel.createNewDeck(newDeck.get());
+                    deckList.add(newDeck.get());
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+            window.close();
+        });
+        cancelButton.setOnAction(_ -> window.close());
+    }
+
+    private void selectedDeckManagementWindow(Stage primaryStage, String deckname) {
+        VBox vbox = createVBox();
+        Button closeButton = createButton("Close", 200, 30);
+
+        Button exportDeck = createButton("Export to File", 200, 30);
+        exportDeck.setOnAction(_ -> exportWindow(primaryStage, deckname));
+
+        Button deleteDeck = createButton("Delete Deck", 200, 30);
+        if (deckname.equals("Default")) {
+            deleteDeck.setDisable(true);
+        }
+
+        Region spacer = createRegion();
+        vbox.getChildren().addAll(spacer, deleteDeck, exportDeck, closeButton);
+
+        Stage window = createWindow(primaryStage, "Manage " + deckname, vbox, 375, 350);
+        deleteDeck.setOnAction(_ -> {
+            boolean confirmDelete = showConfirmationDialog("Confirm Deletion",
+                    "Are you sure you want to delete the deck '" + deckname + "' ?. \nThis action is irreversible.");
+            if (confirmDelete) {
+                try {
+                    // Transfer all cards from the deck being deleted to the 'Default' deck
+                    for (Flashcard card : viewModel.getAvailableCards()) {
+                        if (card.getDeckName().equals(deckname)) {
+                            viewModel.editCard(card.getFront(),
+                                    card.getBack(),
+                                    "Default",
+                                    card.getCardID());
+                        }
+                    }
+
+                    // Delete deck
+                    viewModel.deleteDeck(deckname);
+                    deckList.remove(deckname);
+                    window.close();
+                } catch (SQLException e) {
+                    System.err.println("Error deleting deck: " + e.getMessage());
+                }
+            }
+        });
+        closeButton.setOnAction(_ -> window.close());
+    }
+
+    private void exportWindow(Stage primaryStage, String deckname) {
+        GridPane grid = createGrid();
+        Button cancelButton = createButton("Cancel", 150, 30);
+
+        Label formatLabel = new Label("Export Format: ");
+        ComboBox<String> formatBox = new ComboBox<>();
+        formatBox.getItems().addAll("CSV", "JSON");
+        formatBox.setValue("CSV");
+
+        Label filePathLabel = new Label("No location selected");
+        Button chooseLocationButton = createButton("Choose Location", 150, 30);
+        Button exportDeck = createButton("Export", 150, 30);
+
+        grid.add(formatLabel, 0, 0);
+        grid.add(formatBox, 1, 0);
+        grid.add(filePathLabel, 0, 1);
+        grid.add(chooseLocationButton, 0, 2);
+        grid.add(exportDeck, 0, 5);
+        grid.add(cancelButton, 1, 5);
+
+        Stage window = createWindow(primaryStage, "Export Deck", grid);
+        cancelButton.setOnAction(_ -> window.close());
+
+        // Button to allow users to select a file location
+        chooseLocationButton.setOnAction(_ -> {
+            FileChooser fileChooser = new FileChooser();
+            fileChooser.setTitle("Select Save Location");
+
+            // Apply file extension based on selected format
+            String selectedFormat = formatBox.getValue();
+            String extension = selectedFormat.equals("CSV") ? ".csv" : ".json";
+
+            if ("CSV".equals(selectedFormat)) {
+                fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV Files", "*.csv"));
+            } else {
+                fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("JSON Files", "*.json"));
+            }
+
+            // Let user select file location
+            Stage saveWindow = new Stage();
+            selectedFile = fileChooser.showSaveDialog(saveWindow);
+
+            if (selectedFile != null) {
+                if (!selectedFile.getName().endsWith(extension)) {
+                    selectedFile = new java.io.File(selectedFile.getAbsolutePath() + extension);
+                }
+
+                filePathLabel.setText("Selected: " + selectedFile.getAbsolutePath());
+                saveWindow.close();
+            }
+        });
+
+        // Export function runs only if a location has been selected
+        exportDeck.setOnAction(_ -> {
+            if (selectedFile != null) {
+                try {
+                    String selectedFormat = formatBox.getValue();
+                    if ("CSV".equals(selectedFormat)) {
+                        viewModel.exportToCSV(deckname, selectedFile);
+                    } else {
+                        viewModel.exportToJSON(deckname, selectedFile);
+                    }
+                    System.out.println("Export successful to: " + selectedFile.getAbsolutePath());
+                    window.close();
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
+            } else {
+                System.out.println("Please select a location first.");
+            }
+        });
+    }
+
+    private void importWindow(Stage primaryStage) {
+        GridPane grid = createGrid();
+        Button cancelButton = createButton("Cancel", 150, 30);
+
+        Label filePathLabel = new Label("No File selected");
+        Button chooseLocationButton = createButton("Choose File", 150, 30);
+        Button importDeck = createButton("Import", 150, 30);
+
+        grid.add(filePathLabel, 0, 1);
+        grid.add(chooseLocationButton, 0, 2);
+        grid.add(importDeck, 0, 5);
+        grid.add(cancelButton, 1, 5);
+
+        Stage window = createWindow(primaryStage, "Export Deck", grid);
+        cancelButton.setOnAction(_ -> {
+            selectedFile = null;
+            window.close();
+        });
+
+        chooseLocationButton.setOnAction(_ -> {
+            FileChooser fileChooser = new FileChooser();
+            fileChooser.setTitle("Select File");
+
+            fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV Files", "*.csv"));
+            fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("JSON Files", "*.json"));
+
+            // Let user select file
+            Stage openWindow = new Stage();
+            selectedFile = fileChooser.showOpenDialog(openWindow);
+
+            if (selectedFile != null) {
+                filePathLabel.setText("Selected File: " + selectedFile.getAbsolutePath());
+                openWindow.close();
+            }
+        });
+
+        // Import function runs only if a file has been selected
+        importDeck.setOnAction(_ -> {
+            if (selectedFile != null) {
+                try {
+                    String selectedFormat = selectedFile.getAbsolutePath();
+                    if (selectedFormat.contains("CSV") || selectedFormat.contains("csv")) {
+                        viewModel.importFromCSV(selectedFile);
+                    } else {
+                        viewModel.importFromJSON(selectedFile);
+                    }
+                    System.out.println("Imported deck successfully from: " + selectedFile.getAbsolutePath());
+                    window.close();
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
+            } else {
+                System.out.println("Please select a file to import.");
+            }
+        });
+    }
+
+    // Refresh the list after edits
+    private void refreshList() {
+        deckList.add(deckList.removeLast());
     }
 
     protected void updateReviewLabel(List<Flashcard> reviewableCards, Label front, Label back) {
@@ -423,6 +674,7 @@ public class FlashcardView {
     }
 
     protected String updateReviewableCards(String deckname) {
+        BorderPane card = new BorderPane();
         try {
             String result = viewModel.getTotalReviewableCards(deckname);
             card.setLeft(new Text(deckname));
@@ -445,12 +697,27 @@ public class FlashcardView {
         }
     }
 
-    private void showErrorDialog(String message) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle("Critical Error");
-        alert.setHeaderText("Duplicate Entry");
+    private Boolean showConfirmationDialog(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
         alert.setContentText(message);
-        alert.showAndWait(); // Shows the error window
+
+        // Get the DialogPane of the alert
+        DialogPane dialogPane = alert.getDialogPane();
+
+        // Look up the Label node that displays the content text & apply the desired inline CSS style to it.
+        Label contentLabel = (Label) dialogPane.lookup(".content.label");
+        if (contentLabel != null) {
+            contentLabel.setStyle("-fx-font-size: 14px;"); // Adjust font size and weight as needed
+            // You can add more styles, e.g., "-fx-font-family: 'Arial'; -fx-text-fill: #333;"
+        }
+
+        // Show the dialog and wait for user response
+        Optional<ButtonType> result = alert.showAndWait();
+
+        // Check which button was pressed and return true if OK, false otherwise
+        return result.isPresent() && result.get() == ButtonType.OK;
     }
 
     private Button createButton(String displayText, double width, double height) {
@@ -483,7 +750,10 @@ public class FlashcardView {
         window.initModality(Modality.APPLICATION_MODAL);
         window.initOwner(primaryStage);
 
-        window.setScene(new Scene(new StackPane(node), prefWidth, prefHeight));
+        Scene scene = new Scene(new StackPane(node), prefWidth, prefHeight);
+//        scene.getStylesheets().add(getClass().getResource("/styles.css").toExternalForm());
+
+        window.setScene(scene);
         window.sizeToScene();
         window.show();
 

@@ -1,16 +1,47 @@
 package org.example.flashcardsapp;
 
-import javafx.beans.property.SimpleStringProperty;
-import javafx.beans.property.StringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 
+import java.io.File;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public class FlashcardViewModel {
     private final FlashcardDAO dao;
+    private final ObservableList<Flashcard> availableCards; // This is the list the TableView binds to
+    private final ObservableList<String> deckList;
 
     public FlashcardViewModel(FlashcardDAO dao) {
         this.dao = dao;
+        // Initialize the observable list. FXCollections.observableArrayList() creates a list
+        // that automatically notifies its listeners (like TableView) when it changes.
+        this.availableCards = FXCollections.observableArrayList();
+        this.deckList = FXCollections.observableArrayList();
+        loadAllCards();
+        loadAllDecks();
+    }
+
+    // This method is exposed to the View for binding
+    public ObservableList<Flashcard> getAvailableCards() {
+        return availableCards;
+    }
+
+    public ObservableList<String> getDeckList() {
+        return deckList;
+    }
+
+    public void loadAllCards() {
+        List<Flashcard> availableCards = dao.getAvailableCards(); // Get all cards from your DAO
+        // Use setAll() to replace the entire content of the observable list.
+        // This is efficient and triggers a single update event for the TableView.
+        this.availableCards.setAll(availableCards);
+    }
+
+    public void loadAllDecks() {
+        List<String> availableDecks = dao.getDeckList();
+        this.deckList.setAll(availableDecks);
     }
 
     protected void createNewCard(String front, String back, String deck) throws SQLException {
@@ -25,31 +56,54 @@ public class FlashcardViewModel {
         return dao.getTotalReviewableCards(deckname);
     }
 
-    protected void setReviewableCards(String front) throws SQLException {
-        dao.setReviewableCards(front);
+    protected void setReviewableCards(String cardId, LocalDateTime nextReviewDate, int reviewInterval, int repetitions) throws SQLException {
+        dao.setReviewableCards(cardId, nextReviewDate, reviewInterval, repetitions);
     }
 
-    protected List<Flashcard> getAvailableCards() {
-        return dao.getAvailableCards();
+    protected void updateReviewStatus(String cardId) throws SQLException {
+        dao.updateReviewableStatus(cardId);
     }
 
     protected void editCard(String front, String back, String deck, String cardid) throws SQLException {
         dao.editCard(front, back, deck, cardid);
+        for (Flashcard card : availableCards) {
+            if (card.getCardID().equals(cardid)) {
+                // By calling set() on the StringProperty, the TableView (listening to this property)
+                // will automatically update the cell.
+                card.frontProperty().set(front);
+                card.backProperty().set(back);
+                card.deckNameProperty().set(deck);
+                break;
+            }
+        }
     }
 
-    protected void deleteCard(String cardid) throws SQLException {
-        dao.deleteCard(cardid);
+    protected void deleteCard(String cardId) throws SQLException {
+        dao.deleteCard(cardId);
+        availableCards.removeIf(card -> card.getCardID().equals(cardId));
+    }
+
+    protected void deleteDeck(String deckname) throws SQLException {
+        dao.deleteDeck(deckname);
     }
 
     protected List<Flashcard> getReviewableCardInfo(String deckname) throws SQLException {
         return dao.getReviewableCardInfo(deckname);
     }
 
-    protected List<String> getDeckList() {
-        return dao.getDeckList();
+    protected void exportToCSV(String deck, File file) throws SQLException {
+        dao.exportToCSV(deck, file);
     }
 
-    protected void resetReviewStatus(Boolean toggle, String deckname) throws SQLException {
-        dao.resetReviewStatus(toggle, deckname);
+    protected void importFromCSV(File file) throws SQLException {
+        dao.importFromCSV(file);
+    }
+
+    protected void exportToJSON(String deck, File file) throws SQLException {
+        dao.exportToJSON(deck, file);
+    }
+
+    protected void importFromJSON(File file) throws SQLException {
+        dao.importFromJSON(file);
     }
 }
