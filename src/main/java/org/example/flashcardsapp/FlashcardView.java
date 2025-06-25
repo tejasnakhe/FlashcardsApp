@@ -40,6 +40,7 @@ public class FlashcardView {
         cardBox.put(vbox, "Main");
 
         deckList.addListener((ListChangeListener<String>) change -> {
+            deckList = viewModel.getDeckList();
             while (change.next()) {
                 for (Node box : cardBox.keySet()) {
                     try {
@@ -366,6 +367,7 @@ public class FlashcardView {
         deleteCard.setOnAction(_ -> {
             try {
                 viewModel.deleteCard(clickedCard.getCardID());
+                refreshList();
                 window.close();
             } catch (SQLException e) {
                 throw new RuntimeException(e);
@@ -488,18 +490,62 @@ public class FlashcardView {
         VBox vbox = createVBox();
         Button closeButton = createButton("Close", 200, 30);
 
-        Button exportDeck = createButton("Export to File", 200, 30);
-        exportDeck.setOnAction(_ -> exportWindow(primaryStage, deckname));
-
+        Button renameDeck = createButton("Rename Deck", 200, 30);
         Button deleteDeck = createButton("Delete Deck", 200, 30);
+
         if (deckname.equals("Default")) {
+            renameDeck.setDisable(true);
             deleteDeck.setDisable(true);
         }
 
-        Region spacer = createRegion();
-        vbox.getChildren().addAll(spacer, deleteDeck, exportDeck, closeButton);
+        Button exportDeck = createButton("Export to File", 200, 30);
+        exportDeck.setOnAction(_ -> exportWindow(primaryStage, deckname));
 
-        Stage window = createWindow(primaryStage, "Manage " + deckname, vbox, 375, 350);
+        Region spacer = createRegion();
+        vbox.getChildren().addAll(spacer, renameDeck, deleteDeck, exportDeck, closeButton);
+
+        Stage window = createWindow(primaryStage, "Manage " + deckname, vbox, 300, 200);
+
+        renameDeck.setOnAction(_ -> {
+            GridPane grid = createGrid();
+
+            Button acceptButton = createButton("Accept", 75, 25);
+            Button cancelButton = createButton("Cancel", 75, 25);
+
+            Label deckName = new Label("Deck Name:");
+            TextField deckNameText = new TextField();
+            deckNameText.setText(deckname);
+
+            grid.add(deckName, 0, 1);
+            grid.add(deckNameText, 1, 1);
+            grid.add(acceptButton, 1, 3);
+            grid.add(cancelButton, 2, 3);
+
+            Stage renamewindow = createWindow(window, "Create New Deck", grid);
+
+            acceptButton.setOnAction(_ -> {
+                if (!deckNameText.getText().isEmpty()) {
+                    try {
+                        viewModel.renameDeck(deckname, deckNameText.getText());
+                        int Index = -1;
+                        for (int i = 0; i < deckList.size(); i++) {
+                            if (deckList.get(i).equals(deckname)) {
+                                Index = i;
+                                break;
+                            }
+                        }
+                        if (Index != -1) {
+                            deckList.set(Index, deckNameText.getText());
+                        }
+                    } catch (SQLException e) {
+                        throw new RuntimeException(e);
+                    }
+                }
+                renamewindow.close();
+            });
+            cancelButton.setOnAction(_ -> renamewindow.close());
+        });
+
         deleteDeck.setOnAction(_ -> {
             boolean confirmDelete = showConfirmationDialog("Confirm Deletion",
                     "Are you sure you want to delete the deck '" + deckname + "' ?. \nThis action is irreversible.");

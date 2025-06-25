@@ -78,6 +78,10 @@ public class FlashcardViewModel {
         }
     }
 
+    protected void renameDeck(String oldName, String newName) throws SQLException {
+        dao.renameDeck(oldName, newName);
+    }
+
     protected void deleteCard(String cardId) throws SQLException {
         dao.deleteCard(cardId);
         availableCards.removeIf(card -> card.getCardID().equals(cardId));

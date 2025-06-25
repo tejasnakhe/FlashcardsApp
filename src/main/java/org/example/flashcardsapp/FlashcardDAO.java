@@ -287,6 +287,26 @@ public class FlashcardDAO {
         }
     }
 
+    protected void renameDeck(String oldName, String newName)
+            throws SQLException {
+        String updateSQL = "Update Decks set DeckName = ? where DeckID = ?";
+        PreparedStatement jdbcprepstmt = null;
+
+        try {
+            jdbcprepstmt = jdbcconn.prepareStatement(updateSQL);
+            jdbcprepstmt.setString(1, newName);
+            jdbcprepstmt.setString(2, getDeckID(oldName));
+
+            jdbcprepstmt.executeUpdate();
+            jdbcconn.commit();
+        } catch (Exception e) {
+            jdbcconn.rollback();
+            throw new RuntimeException(e);
+        } finally {
+            closePrepStmt(jdbcprepstmt);
+        }
+    }
+
     protected void deleteCard(String cardid)
             throws SQLException {
         String deleteSQL = "Delete from Cards where CardID = ?";
