@@ -41,14 +41,12 @@ public class FlashcardView {
 
         deckList.addListener((ListChangeListener<String>) change -> {
             while (change.next()) {
-//                System.out.println("Listener Called");
                 for (Node box : cardBox.keySet()) {
                     try {
                         buildDeckCards((VBox) box, cardBox.get(box));
                     } catch (SQLException e) {
                         throw new RuntimeException(e);
                     }
-//                    System.out.println("VBox contents: " + ((VBox) box).getChildren());
                 }
             }
         });
@@ -57,8 +55,8 @@ public class FlashcardView {
             refreshList();
         }
 
-        Button cardManagement = createButton("Manage Cards", 300, 30);
-        cardManagement.setOnAction(_ -> createNewCardWindow(vbox));
+        Button createNew = createButton("Create New", 300, 30);
+        createNew.setOnAction(_ -> createNewObjectWindow(primaryStage, vbox));
 
         Button deckManagement = createButton("Manage Decks", 300, 30);
         deckManagement.setOnAction(_ -> deckManagementWindow(primaryStage));
@@ -70,9 +68,26 @@ public class FlashcardView {
         exitProgram.setOnAction(_ -> primaryStage.close());
 
         Region spacer = createRegion();
-        vbox.getChildren().addAll(spacer, cardManagement, deckManagement, cardBrowser, exitProgram);
+        vbox.getChildren().addAll(spacer, createNew, deckManagement, cardBrowser, exitProgram);
 
         return vbox;
+    }
+
+    private void createNewObjectWindow(Stage primaryStage, VBox mainBox) {
+        VBox vBox = createVBox();
+
+        Button createCard = createButton("Create Card", 300, 30);
+        createCard.setOnAction(_ -> createNewCardWindow(mainBox));
+
+        Button createDeck = createButton("Create Deck", 300, 30);
+        createDeck.setOnAction(_ -> createNewDeckWindow(primaryStage));
+
+        Button closeWindow = createButton("Close", 300, 30);
+
+        vBox.getChildren().addAll(createCard, createDeck, closeWindow);
+
+        Stage window = createWindow(primaryStage, "Create New", vBox);
+        closeWindow.setOnAction(_ -> window.close());
     }
 
     private void buildDeckCards(VBox vbox, String context) throws SQLException {
@@ -322,8 +337,7 @@ public class FlashcardView {
                 if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2 && (!row.isEmpty())) {
                     Flashcard clickedCard = row.getItem();
                     if (clickedCard != null) {
-                        // Directly call the editWindow here, passing the clicked Flashcard
-                        editWindow(primaryStage, clickedCard); // Pass the Flashcard object
+                        cardManagementWindow(primaryStage, clickedCard);
                     }
                 }
             });
@@ -334,6 +348,30 @@ public class FlashcardView {
 
         Stage window = createWindow(primaryStage, "Card Browser", vbox, 350, 400);
         closeButton.setOnAction(_ -> window.close());
+    }
+
+    private void cardManagementWindow(Stage primaryStage, Flashcard clickedCard) {
+        VBox vBox = createVBox();
+
+        Button editCard = createButton("Edit Card", 300, 30);
+        editCard.setOnAction(_ -> editWindow(primaryStage, clickedCard));
+
+        Button deleteCard = createButton("Delete Card", 300, 30);
+
+        Button closeWindow = createButton("Close", 300, 30);
+
+        vBox.getChildren().addAll(editCard, deleteCard, closeWindow);
+
+        Stage window = createWindow(primaryStage, "Manage Card", vBox);
+        deleteCard.setOnAction(_ -> {
+            try {
+                viewModel.deleteCard(clickedCard.getCardID());
+                window.close();
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        closeWindow.setOnAction(_ -> window.close());
     }
 
     private void editWindow(Stage primaryStage, Flashcard flashcardToEdit) {
