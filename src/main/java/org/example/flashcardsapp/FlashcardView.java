@@ -36,6 +36,7 @@ public class FlashcardView {
         deckList = viewModel.getDeckList();
         cardMap = new HashMap<>();
         VBox vbox = createVBox();
+        vbox.setFillWidth(false);
         cardBox.put(vbox, "Main");
 
         deckList.addListener((ListChangeListener<String>) change -> {
@@ -51,6 +52,10 @@ public class FlashcardView {
                 }
             }
         });
+
+        if (!deckList.isEmpty()) {
+            refreshList();
+        }
 
         Button cardManagement = createButton("Manage Cards", 300, 30);
         cardManagement.setOnAction(_ -> createNewCardWindow(vbox));
@@ -75,16 +80,53 @@ public class FlashcardView {
         for (String deck : deckList) {
             BorderPane card = new BorderPane();
             card.setStyle("-fx-background-color: #eeeeee; " +
-                    "-fx-padding: 15px; " +
+                    "-fx-padding: 5px 20px 5px 20px; " +
                     "-fx-border-color: #cccccc; " +
-                    "-fx-border-radius: 15px; " +
-                    "-fx-background-radius: 15px;");
+                    "-fx-border-radius: 35px; " +
+                    "-fx-background-radius: 35px;");
 
-            card.setLeft(new Text(deck));
+            // Set the desired fixed height
+            double desiredHeight = 35;
+            double desiredWidth = 300;
+
+            // Set preferred, min, and max height to ensure it's exactly 35px tall
+            card.setPrefHeight(desiredHeight);
+            card.setMinHeight(desiredHeight);
+            card.setMaxHeight(desiredHeight);
+
+            card.setPrefWidth(desiredWidth);
+            card.setMinWidth(desiredWidth);
+            card.setMaxWidth(desiredWidth);
+
+            // --- Left Content (Text) ---
+            Text deckText = new Text(deck);
+            // It's good practice to explicitly set font size for Text nodes
+            // even if using system font, to ensure it fits the small height.
+            deckText.setFont(Font.font("Ubuntu Sans", 13)); // Explicitly use "System" font family, 12pt size
+
+            // Wrap the Text in a StackPane to vertically center it
+            StackPane leftWrapper = new StackPane(deckText);
+            leftWrapper.setAlignment(Pos.CENTER_LEFT); // Center vertically, align left horizontally
+            // Ensure wrapper takes full height of the BorderPane slot
+            leftWrapper.setMaxHeight(Double.MAX_VALUE);
+            card.setLeft(leftWrapper);
+
+            // --- Right Content (Text) ---
+            Text totalCardsText = new Text(String.valueOf(viewModel.getTotalReviewableCards(deck)));
+            totalCardsText.setFont(Font.font("Ubuntu Sans", 13)); // Explicitly use "System" font family, 12pt size
+
+            // Wrap the Text in a StackPane to vertically center it
+            StackPane rightWrapper = new StackPane(totalCardsText);
+            rightWrapper.setAlignment(Pos.CENTER_RIGHT); // Center vertically, align right horizontally
+            // Ensure wrapper takes full height of the BorderPane slot
+            rightWrapper.setMaxHeight(Double.MAX_VALUE);
+            card.setRight(rightWrapper);
+
+            //card.setLeft(new Text(deck));
             for (Flashcard availableCard : viewModel.getAvailableCards()) {
                 viewModel.updateReviewStatus(availableCard.getCardID());
             }
-            card.setRight(new Text(viewModel.getTotalReviewableCards(deck)));
+            //card.setRight(new Text(viewModel.getTotalReviewableCards(deck)));
 
             switch (context) {
                 case "Main":
@@ -290,7 +332,7 @@ public class FlashcardView {
 
         vbox.getChildren().addAll(tableView, closeButton);
 
-        Stage window = createWindow(primaryStage, "Manage Cards", vbox, 350, 400);
+        Stage window = createWindow(primaryStage, "Card Browser", vbox, 350, 400);
         closeButton.setOnAction(_ -> window.close());
     }
 
@@ -353,6 +395,7 @@ public class FlashcardView {
 
     private void deckManagementWindow(Stage primaryStage) {
         VBox vbox = createVBox();
+        vbox.setFillWidth(false);
         Button closeButton = createButton("Close", 200, 30);
 
         Button createDeck = createButton("Create New Deck", 200, 30);
@@ -411,6 +454,9 @@ public class FlashcardView {
         exportDeck.setOnAction(_ -> exportWindow(primaryStage, deckname));
 
         Button deleteDeck = createButton("Delete Deck", 200, 30);
+        if (deckname.equals("Default")) {
+            deleteDeck.setDisable(true);
+        }
 
         Region spacer = createRegion();
         vbox.getChildren().addAll(spacer, deleteDeck, exportDeck, closeButton);
@@ -423,13 +469,15 @@ public class FlashcardView {
                 try {
                     // Transfer all cards from the deck being deleted to the 'Default' deck
                     for (Flashcard card : viewModel.getAvailableCards()) {
-                        if(card.getDeckName().equals(deckname)) {
+                        if (card.getDeckName().equals(deckname)) {
                             viewModel.editCard(card.getFront(),
                                     card.getBack(),
                                     "Default",
                                     card.getCardID());
                         }
                     }
+
+                    // Delete deck
                     viewModel.deleteDeck(deckname);
                     deckList.remove(deckname);
                     window.close();
