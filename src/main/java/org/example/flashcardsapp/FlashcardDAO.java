@@ -18,6 +18,7 @@ public class FlashcardDAO {
     public FlashcardDAO(Connection conn) {
         this.jdbcconn = conn;
         initializeDatabase();
+        createDefaultDeck();
     }
 
     private void closePrepStmt(PreparedStatement stmt) throws SQLException {
@@ -62,6 +63,33 @@ public class FlashcardDAO {
             stmt.executeUpdate(createCardDetailsTable);
         } catch (SQLException e) {
             e.printStackTrace();
+        }
+    }
+
+    protected void createDefaultDeck() {
+        String insertSQL = "INSERT INTO Decks(DeckID, DeckName) VALUES (?, 'Default')";
+        PreparedStatement jdbcprepstmt = null;
+
+        try {
+            String id = "DK" + UUID.randomUUID().toString().replace("-", "");
+
+            jdbcprepstmt = jdbcconn.prepareStatement(insertSQL);
+            jdbcprepstmt.setString(1, id);
+
+            jdbcprepstmt.executeUpdate();
+            jdbcconn.commit();
+        } catch (Exception e) {
+            try {
+                jdbcconn.rollback();
+            } catch (SQLException ex) {
+                throw new RuntimeException(ex);
+            }
+        } finally {
+            try {
+                closePrepStmt(jdbcprepstmt);
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
         }
     }
 
