@@ -6,6 +6,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.*;
@@ -57,15 +58,19 @@ public class FlashcardView {
         }
 
         Button createNew = createButton("Create New", 300, 30);
+        createNew.setTooltip(new Tooltip("Create a new Card/Deck"));
         createNew.setOnAction(_ -> createNewObjectWindow(primaryStage, vbox));
 
         Button deckManagement = createButton("Manage Decks", 300, 30);
+        deckManagement.setTooltip(new Tooltip("Manage available Decks"));
         deckManagement.setOnAction(_ -> deckManagementWindow(primaryStage));
 
         Button cardBrowser = createButton("Card Browser", 300, 30);
+        cardBrowser.setTooltip(new Tooltip("View/Manage available Cards"));
         cardBrowser.setOnAction(_ -> cardBrowserWindow(primaryStage));
 
         Button exitProgram = createButton("Exit", 300, 30);
+        exitProgram.setTooltip(new Tooltip("Exit Program"));
         exitProgram.setOnAction(_ -> primaryStage.close());
 
         Region spacer = createRegion();
@@ -310,6 +315,7 @@ public class FlashcardView {
 
         TableView<Flashcard> tableView = new TableView<>();
         tableView.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
+        tableView.setPlaceholder(new Text("No Cards. Add Cards to display content."));
 
         // Front Column
         TableColumn<Flashcard, String> frontColumn = new TableColumn<>("Front");
@@ -439,9 +445,11 @@ public class FlashcardView {
         Button closeButton = createButton("Close", 200, 30);
 
         Button createDeck = createButton("Create New Deck", 200, 30);
+        createDeck.setTooltip(new Tooltip("Create a new Deck"));
         createDeck.setOnAction(_ -> createNewDeckWindow(primaryStage));
 
         Button importDeck = createButton("Import Deck", 200, 30);
+        importDeck.setTooltip(new Tooltip("Import deck from a CSV/JSON File"));
         importDeck.setOnAction(_ -> importWindow(primaryStage));
 
         Region spacer = createRegion();
@@ -472,16 +480,36 @@ public class FlashcardView {
         Stage window = createWindow(primaryStage, "Create New Deck", grid);
 
         acceptButton.setOnAction(_ -> {
-            newDeck.set(deckNameText.getText().trim());
-            if (!newDeck.get().isEmpty()) {
-                try {
-                    viewModel.createNewDeck(newDeck.get());
-                    deckList.add(newDeck.get());
-                } catch (SQLException e) {
-                    throw new RuntimeException(e);
+            String newDeckName = deckNameText.getText().trim();
+            if (newDeckName.isEmpty()) {
+                showAlertDialog(AlertType.WARNING, "Empty Deck Name",
+                        "Deck name cannot be empty. Please enter a name.");
+                return;
+            }
+
+            Boolean isValidDeck = true;
+            for (String deck : deckList) {
+                if (deckNameText.getText().trim().equalsIgnoreCase(deck)) {
+                    isValidDeck = false;
+                    break;
                 }
             }
-            window.close();
+
+            if (isValidDeck) {
+                newDeck.set(newDeckName);
+                if (!newDeck.get().isEmpty()) {
+                    try {
+                        viewModel.createNewDeck(newDeck.get());
+                        deckList.add(newDeck.get());
+                        window.close();
+                    } catch (SQLException e) {
+                        throw new RuntimeException(e);
+                    }
+                }
+            } else {
+                showAlertDialog(AlertType.ERROR, "Invalid Deck", "A deck with the name '" +
+                        newDeckName + "' already exists. Please choose a different name.");
+            }
         });
         cancelButton.setOnAction(_ -> window.close());
     }
@@ -547,7 +575,7 @@ public class FlashcardView {
         });
 
         deleteDeck.setOnAction(_ -> {
-            boolean confirmDelete = showConfirmationDialog("Confirm Deletion",
+            boolean confirmDelete = showAlertDialog(AlertType.CONFIRMATION, "Confirm Deletion",
                     "Are you sure you want to delete the deck '" + deckname + "' ?. \nThis action is irreversible.");
             if (confirmDelete) {
                 try {
@@ -743,8 +771,8 @@ public class FlashcardView {
         }
     }
 
-    private Boolean showConfirmationDialog(String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+    private Boolean showAlertDialog(AlertType type, String title, String message) {
+        Alert alert = new Alert(type);
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
