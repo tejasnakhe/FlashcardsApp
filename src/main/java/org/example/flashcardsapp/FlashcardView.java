@@ -80,12 +80,15 @@ public class FlashcardView {
         VBox vBox = createVBox();
 
         Button createCard = createButton("Create Card", 300, 30);
+        createCard.setTooltip(new Tooltip("Create a new Card"));
         createCard.setOnAction(_ -> createNewCardWindow(mainBox));
 
         Button createDeck = createButton("Create Deck", 300, 30);
+        createDeck.setTooltip(new Tooltip("Create a new Deck"));
         createDeck.setOnAction(_ -> createNewDeckWindow(primaryStage));
 
         Button closeWindow = createButton("Close", 300, 30);
+        closeWindow.setTooltip(new Tooltip("Close Window"));
 
         vBox.getChildren().addAll(createCard, createDeck, closeWindow);
 
@@ -129,6 +132,11 @@ public class FlashcardView {
             leftWrapper.setMaxHeight(Double.MAX_VALUE);
             card.setLeft(leftWrapper);
 
+            // Update Reviewable Cards
+            for (Flashcard availableCard : viewModel.getAvailableCards()) {
+                viewModel.updateReviewStatus(availableCard.getCardID());
+            }
+
             // --- Right Content (Text) ---
             Text totalCardsText = new Text(String.valueOf(viewModel.getTotalReviewableCards(deck)));
             totalCardsText.setFont(Font.font("Ubuntu Sans", 13)); // Explicitly use "System" font family, 12pt size
@@ -139,12 +147,6 @@ public class FlashcardView {
             // Ensure wrapper takes full height of the BorderPane slot
             rightWrapper.setMaxHeight(Double.MAX_VALUE);
             card.setRight(rightWrapper);
-
-            //card.setLeft(new Text(deck));
-            for (Flashcard availableCard : viewModel.getAvailableCards()) {
-                viewModel.updateReviewStatus(availableCard.getCardID());
-            }
-            //card.setRight(new Text(viewModel.getTotalReviewableCards(deck)));
 
             switch (context) {
                 case "Main":
@@ -157,9 +159,7 @@ public class FlashcardView {
                     });
                     break;
                 case "Deck Management":
-                    card.setOnMouseClicked(_ -> {
-                        selectedDeckManagementWindow((Stage) vbox.getScene().getWindow(), deck);
-                    });
+                    card.setOnMouseClicked(_ -> selectedDeckManagementWindow((Stage) vbox.getScene().getWindow(), deck));
                     break;
 
                 default:
@@ -197,6 +197,7 @@ public class FlashcardView {
 
         Button exitButton = createButton("End Session", 150, 25);
         Button showAnswer = createButton("Show Answer", 300, 30);
+        showAnswer.setDisable(reviewableCards.isEmpty());
         showAnswer.setOnAction(_ ->
         {
             Answer.setVisible(true);
@@ -212,28 +213,24 @@ public class FlashcardView {
 
         Stage window = createWindow(primaryStage, "Card Review", vbox, 350, 300);
 
-        easyButton.setOnAction(_ -> {
-            reviewableCardAction(4, showAnswer, buttonList, Question, Answer);
-        });
+        easyButton.setOnAction(_ -> reviewableCardAction(4, showAnswer, buttonList, Question, Answer));
 
-        okayButton.setOnAction(_ -> {
-            reviewableCardAction(3, showAnswer, buttonList, Question, Answer);
-        });
+        okayButton.setOnAction(_ -> reviewableCardAction(3, showAnswer, buttonList, Question, Answer));
 
-        hardButton.setOnAction(_ -> {
-            reviewableCardAction(1, showAnswer, buttonList, Question, Answer);
-        });
+        hardButton.setOnAction(_ -> reviewableCardAction(1, showAnswer, buttonList, Question, Answer));
 
-        repeatButton.setOnAction(_ -> {
-            reviewableCardAction(0, showAnswer, buttonList, Question, Answer);
-        });
+        repeatButton.setOnAction(_ -> reviewableCardAction(0, showAnswer, buttonList, Question, Answer));
 
         exitButton.setOnAction(_ -> {
-            Boolean confirmEnd = showAlertDialog(AlertType.CONFIRMATION, "Confirm Session End",
-                    "Are you sure you want to end the study session ?. " +
-                            "There are Cards left to be reviewed in the current Deck.");
+            boolean confirmEnd = true;
+            if (!reviewableCards.isEmpty()) {
+                confirmEnd = showAlertDialog(AlertType.CONFIRMATION, "Confirm Session End",
+                        "Are you sure you want to end the study session ?. " +
+                                "There are Cards left to be reviewed in the current Deck.");
+            }
+
             if (confirmEnd) {
-                if (updateReviewableCards(deckname).isBlank() || Objects.equals(updateReviewableCards(deckname), "0")) {
+                if (reviewableCards.isEmpty()) {
                     card.setOnMouseClicked(_ -> {
                     });
                 }
@@ -295,7 +292,7 @@ public class FlashcardView {
 
         acceptButton.setOnAction(_ -> {
             try {
-                if(cardFrontText.getText().isEmpty() || cardBackText.getText().isEmpty()) {
+                if (cardFrontText.getText().isEmpty() || cardBackText.getText().isEmpty()) {
                     showAlertDialog(AlertType.WARNING, "Invalid Card", "Card Front or Card Back cannot be empty");
                     return;
                 }
@@ -315,10 +312,12 @@ public class FlashcardView {
     private void cardBrowserWindow(Stage primaryStage) {
         VBox vbox = createVBox();
         Button closeButton = createButton("Close", 125, 35);
+        closeButton.setTooltip(new Tooltip("Close Window"));
 
         TableView<Flashcard> tableView = new TableView<>();
         tableView.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         tableView.setPlaceholder(new Text("No Cards. Add Cards to display content."));
+        tableView.setTooltip(new Tooltip("Double-click on a Card to see Card Options"));
 
         // Front Column
         TableColumn<Flashcard, String> frontColumn = new TableColumn<>("Front");
@@ -364,11 +363,14 @@ public class FlashcardView {
         VBox vBox = createVBox();
 
         Button editCard = createButton("Edit Card", 300, 30);
+        editCard.setTooltip(new Tooltip("Edit selected Card Properties"));
         editCard.setOnAction(_ -> editWindow(primaryStage, clickedCard));
 
         Button deleteCard = createButton("Delete Card", 300, 30);
+        deleteCard.setTooltip(new Tooltip("Delete selected Card"));
 
         Button closeWindow = createButton("Close", 300, 30);
+        closeWindow.setTooltip(new Tooltip("Close Window"));
 
         vBox.getChildren().addAll(editCard, deleteCard, closeWindow);
 
@@ -452,6 +454,7 @@ public class FlashcardView {
         VBox vbox = createVBox();
         vbox.setFillWidth(false);
         Button closeButton = createButton("Close", 200, 30);
+        closeButton.setTooltip(new Tooltip("Close Window"));
 
         Button createDeck = createButton("Create New Deck", 200, 30);
         createDeck.setTooltip(new Tooltip("Create a new Deck"));
@@ -496,7 +499,7 @@ public class FlashcardView {
                 return;
             }
 
-            Boolean isValidDeck = true;
+            boolean isValidDeck = true;
             for (String deck : deckList) {
                 if (deckNameText.getText().trim().equalsIgnoreCase(deck)) {
                     isValidDeck = false;
@@ -526,9 +529,12 @@ public class FlashcardView {
     private void selectedDeckManagementWindow(Stage primaryStage, String deckname) {
         VBox vbox = createVBox();
         Button closeButton = createButton("Close", 200, 30);
+        closeButton.setTooltip(new Tooltip("Close Window"));
 
         Button renameDeck = createButton("Rename Deck", 200, 30);
+        renameDeck.setTooltip(new Tooltip("Rename selected Deck"));
         Button deleteDeck = createButton("Delete Deck", 200, 30);
+        deleteDeck.setTooltip(new Tooltip("Delete selected Deck"));
 
         if (deckname.equals("Default")) {
             renameDeck.setDisable(true);
@@ -536,6 +542,7 @@ public class FlashcardView {
         }
 
         Button exportDeck = createButton("Export to File", 200, 30);
+        exportDeck.setTooltip(new Tooltip("Export selected Deck as a CSV/JSON File"));
         exportDeck.setOnAction(_ -> exportWindow(primaryStage, deckname));
 
         Region spacer = createRegion();
@@ -758,13 +765,12 @@ public class FlashcardView {
         }
     }
 
-    protected String updateReviewableCards(String deckname) {
+    protected void updateReviewableCards(String deckname) {
         BorderPane card = new BorderPane();
         try {
             String result = viewModel.getTotalReviewableCards(deckname);
             card.setLeft(new Text(deckname));
             card.setRight(new Text(result));
-            return result;
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
