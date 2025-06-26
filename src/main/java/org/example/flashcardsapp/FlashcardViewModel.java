@@ -7,6 +7,7 @@ import java.io.File;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 public class FlashcardViewModel {
     private final FlashcardDAO dao;
@@ -45,7 +46,9 @@ public class FlashcardViewModel {
     }
 
     protected void createNewCard(String front, String back, String deck) throws SQLException {
-        dao.createCard(front, back, deck);
+        String id = "CD" + UUID.randomUUID().toString().replace("-", "");
+        dao.createCard(id, front, back, deck);
+        availableCards.add(new Flashcard(id, front, back, deck));
     }
 
     protected void createNewDeck(String name) throws SQLException {

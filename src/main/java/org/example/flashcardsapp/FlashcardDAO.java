@@ -24,15 +24,14 @@ public class FlashcardDAO {
             stmt.close();
     }
 
-    protected void createCard(String front, String back, String deck) throws SQLException {
+    protected void createCard(String cardId, String front, String back, String deck) throws SQLException {
         String insertSQL = "INSERT INTO Cards(CardID, Front, Back, IsReviewable) VALUES (?, ?, ?, 1)";
         String insertdetailsSQL = "INSERT INTO CardDetails(CardID) VALUES (?)";
         PreparedStatement jdbcprepstmt = null;
-        String id = "CD" + UUID.randomUUID().toString().replace("-", "");
 
         try {
             jdbcprepstmt = jdbcconn.prepareStatement(insertSQL);
-            jdbcprepstmt.setString(1, id);
+            jdbcprepstmt.setString(1, cardId);
             jdbcprepstmt.setString(2, front);
             jdbcprepstmt.setString(3, back);
 
@@ -40,7 +39,7 @@ public class FlashcardDAO {
             jdbcconn.commit();
 
             jdbcprepstmt = jdbcconn.prepareStatement(insertdetailsSQL);
-            jdbcprepstmt.setString(1, id);
+            jdbcprepstmt.setString(1, cardId);
 
             jdbcprepstmt.executeUpdate();
             jdbcconn.commit();
@@ -51,7 +50,7 @@ public class FlashcardDAO {
             closePrepStmt(jdbcprepstmt);
         }
 
-        createDeckCardEntry(id, getDeckID(deck));
+        createDeckCardEntry(cardId, getDeckID(deck));
     }
 
     protected void createDeck(String name) throws SQLException {
@@ -423,12 +422,13 @@ public class FlashcardDAO {
                     continue;
                 }
 
+                String id = "CD" + UUID.randomUUID().toString().replace("-", "");
                 String[] data = line.split(",");
                 if (data.length == 3) {
                     if (getDeckID(data[2]).isEmpty()) {
                         createDeck(data[2]);
                     }
-                    createCard(data[0], data[1], data[2]);
+                    createCard(id, data[0], data[1], data[2]);
                     System.out.println("Front: " + data[0] + ", Back: " + data[1] + ", DeckName: " + data[2]);
                 }
             }
@@ -446,10 +446,11 @@ public class FlashcardDAO {
             List<Flashcard> flashcards = gson.fromJson(reader, listType);
 
             for (Flashcard flashcard : flashcards) {
+                String id = "CD" + UUID.randomUUID().toString().replace("-", "");
                 if (getDeckID(flashcard.getDeckName()).isEmpty()) {
                     createDeck(flashcard.getDeckName());
                 }
-                createCard(flashcard.getFront(), flashcard.getBack(), flashcard.getDeckName());
+                createCard(id, flashcard.getFront(), flashcard.getBack(), flashcard.getDeckName());
                 System.out.println("Front: " + flashcard.getFront() + ", Back: " + flashcard.getBack() + ", DeckName: " + flashcard.getDeckName());
             }
         } catch (IOException | SQLException e) {

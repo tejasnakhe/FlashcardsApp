@@ -41,7 +41,6 @@ public class FlashcardView {
         cardBox.put(vbox, "Main");
 
         deckList.addListener((ListChangeListener<String>) change -> {
-            deckList = viewModel.getDeckList();
             while (change.next()) {
                 for (Node box : cardBox.keySet()) {
                     try {
@@ -53,9 +52,7 @@ public class FlashcardView {
             }
         });
 
-        if (!deckList.isEmpty()) {
-            refreshList();
-        }
+        if (!deckList.isEmpty()) refreshList();
 
         Button createNew = createButton("Create New", 300, 30);
         createNew.setTooltip(new Tooltip("Create a new Card/Deck"));
@@ -198,7 +195,7 @@ public class FlashcardView {
 
         hideButtons(buttonList);
 
-        Button exitButton = createButton("Exit", 75, 25);
+        Button exitButton = createButton("End Session", 150, 25);
         Button showAnswer = createButton("Show Answer", 300, 30);
         showAnswer.setOnAction(_ ->
         {
@@ -232,13 +229,18 @@ public class FlashcardView {
         });
 
         exitButton.setOnAction(_ -> {
-            if (updateReviewableCards(deckname).isBlank() || Objects.equals(updateReviewableCards(deckname), "0")) {
-                card.setOnMouseClicked(_ -> {
-                });
+            Boolean confirmEnd = showAlertDialog(AlertType.CONFIRMATION, "Confirm Session End",
+                    "Are you sure you want to end the study session ?. " +
+                            "There are Cards left to be reviewed in the current Deck.");
+            if (confirmEnd) {
+                if (updateReviewableCards(deckname).isBlank() || Objects.equals(updateReviewableCards(deckname), "0")) {
+                    card.setOnMouseClicked(_ -> {
+                    });
+                }
+                refreshList();
+                currentCard = 0;
+                window.close();
             }
-            refreshList();
-            currentCard = 0;
-            window.close();
         });
     }
 
@@ -293,12 +295,13 @@ public class FlashcardView {
 
         acceptButton.setOnAction(_ -> {
             try {
-                if (!cardFrontText.getText().isEmpty() && !cardBackText.getText().isEmpty()) {
-                    viewModel.createNewCard(cardFrontText.getText(), cardBackText.getText(), deckListMenu.getValue());
-                    cardFrontText.clear();
-                    cardBackText.clear();
+                if(cardFrontText.getText().isEmpty() || cardBackText.getText().isEmpty()) {
+                    showAlertDialog(AlertType.WARNING, "Invalid Card", "Card Front or Card Back cannot be empty");
+                    return;
                 }
-                buildDeckCards(mainWindow, "Main");
+
+                viewModel.createNewCard(cardFrontText.getText(), cardBackText.getText(), deckListMenu.getValue());
+//                buildDeckCards(mainWindow, "Main");
                 updateReviewableCards(deckListMenu.getValue());
                 refreshList();
                 window.close();
@@ -371,12 +374,18 @@ public class FlashcardView {
 
         Stage window = createWindow(primaryStage, "Manage Card", vBox);
         deleteCard.setOnAction(_ -> {
-            try {
-                viewModel.deleteCard(clickedCard.getCardID());
-                refreshList();
-                window.close();
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
+            boolean confirmDelete = showAlertDialog(AlertType.CONFIRMATION, "Confirm Deletion",
+                    "Are you sure you want to delete the " +
+                            "\nCard '" + clickedCard.getFront() + " : " + clickedCard.getBack() + "' ?." +
+                            "\nThis action is irreversible.");
+            if (confirmDelete) {
+                try {
+                    viewModel.deleteCard(clickedCard.getCardID());
+                    refreshList();
+                    window.close();
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
             }
         });
         closeWindow.setOnAction(_ -> window.close());
@@ -576,7 +585,9 @@ public class FlashcardView {
 
         deleteDeck.setOnAction(_ -> {
             boolean confirmDelete = showAlertDialog(AlertType.CONFIRMATION, "Confirm Deletion",
-                    "Are you sure you want to delete the deck '" + deckname + "' ?. \nThis action is irreversible.");
+                    "Are you sure you want to delete the " +
+                            "\nDeck '" + deckname + "' ?. " +
+                            "\nThis action is irreversible.");
             if (confirmDelete) {
                 try {
                     // Transfer all cards from the deck being deleted to the 'Default' deck
@@ -669,7 +680,7 @@ public class FlashcardView {
                     throw new RuntimeException(e);
                 }
             } else {
-                System.out.println("Please select a location first.");
+                showAlertDialog(AlertType.WARNING, "No Location Selected", "Select a location first.");
             }
         });
     }
@@ -726,7 +737,7 @@ public class FlashcardView {
                     throw new RuntimeException(e);
                 }
             } else {
-                System.out.println("Please select a file to import.");
+                showAlertDialog(AlertType.WARNING, "No File Selected", "Select a file to Import.");
             }
         });
     }
