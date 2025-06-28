@@ -51,12 +51,13 @@ public class FlashcardViewModel {
         availableCards.add(new Flashcard(id, front, back, deck));
     }
 
-    protected void createNewDeck(String name) throws SQLException {
-        dao.createDeck(name);
+    protected void createNewDeck(String deckName) throws SQLException {
+        dao.createDeck(deckName);
+        deckList.add(deckName);
     }
 
-    protected String getTotalReviewableCards(String deckname) throws SQLException {
-        return dao.getTotalReviewableCards(deckname);
+    protected String getTotalReviewableCards(String deckName) throws SQLException {
+        return dao.getTotalReviewableCards(deckName);
     }
 
     protected void setReviewableCards(String cardId, LocalDateTime nextReviewDate, int reviewInterval, int repetitions) throws SQLException {
@@ -92,6 +93,7 @@ public class FlashcardViewModel {
 
     protected void deleteDeck(String deckname) throws SQLException {
         dao.deleteDeck(deckname);
+        deckList.remove(deckname);
     }
 
     protected List<Flashcard> getReviewableCardInfo(String deckname) throws SQLException {

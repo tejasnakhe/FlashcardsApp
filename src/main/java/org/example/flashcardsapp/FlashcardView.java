@@ -438,6 +438,7 @@ public class FlashcardView {
                             deckListMenu.getValue(),
                             flashcardToEdit.getCardID()
                     );
+                    refreshList();
                     // No need to manually call flashcard.setFront/setBack here in the View
                     // because viewModel.updateCard already does that, which triggers TableView update.
                 }
@@ -512,7 +513,6 @@ public class FlashcardView {
                 if (!newDeck.get().isEmpty()) {
                     try {
                         viewModel.createNewDeck(newDeck.get());
-                        deckList.add(newDeck.get());
                         window.close();
                     } catch (SQLException e) {
                         throw new RuntimeException(e);
@@ -609,7 +609,6 @@ public class FlashcardView {
 
                     // Delete deck
                     viewModel.deleteDeck(deckname);
-                    deckList.remove(deckname);
                     window.close();
                 } catch (SQLException e) {
                     System.err.println("Error deleting deck: " + e.getMessage());

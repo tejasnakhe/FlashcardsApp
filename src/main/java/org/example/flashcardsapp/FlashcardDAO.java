@@ -24,9 +24,9 @@ public class FlashcardDAO {
             stmt.close();
     }
 
-    protected void createCard(String cardId, String front, String back, String deck) throws SQLException {
-        String insertSQL = "INSERT INTO Cards(CardID, Front, Back, IsReviewable) VALUES (?, ?, ?, 1)";
-        String insertdetailsSQL = "INSERT INTO CardDetails(CardID) VALUES (?)";
+    protected void createCard(String cardId, String front, String back, String deckName) throws SQLException {
+        String insertSQL = "INSERT IGNORE INTO Cards(CardID, Front, Back, IsReviewable) VALUES (?, ?, ?, 1)";
+        String insertdetailsSQL = "INSERT IGNORE INTO CardDetails(CardID) VALUES (?)";
         PreparedStatement jdbcprepstmt = null;
 
         try {
@@ -50,7 +50,7 @@ public class FlashcardDAO {
             closePrepStmt(jdbcprepstmt);
         }
 
-        createDeckCardEntry(cardId, getDeckID(deck));
+        createDeckCardEntry(cardId, getDeckID(deckName));
     }
 
     protected void createDeck(String name) throws SQLException {
@@ -75,7 +75,7 @@ public class FlashcardDAO {
     }
 
     protected void createDeckCardEntry(String cardId, String deckId) throws SQLException {
-        String insertSQL = "INSERT INTO DeckCards VALUES (?, ?)";
+        String insertSQL = "INSERT IGNORE INTO DeckCards VALUES (?, ?)";
         PreparedStatement jdbcprepstmt = null;
 
         try {
@@ -348,7 +348,7 @@ public class FlashcardDAO {
         PreparedStatement jdbcprepstmt = null;
         ResultSet rs;
         try {
-            String exportCSV = "SELECT c.Front, c.Back, d.DeckName " +
+            String exportCSV = "SELECT c.CardID, c.Front, c.Back, d.DeckID, d.DeckName " +
                     "FROM Cards c " +
                     "JOIN DeckCards dc ON c.CardID = dc.CardID " +
                     "JOIN Decks d ON dc.DeckID = d.DeckID " +
@@ -360,10 +360,14 @@ public class FlashcardDAO {
 
             if (file != null) {
                 FileWriter writer = new FileWriter(file, true);
-                writer.append("Front,Back,DeckName\n");
+                writer.append("CardID,Front,Back,DeckID,DeckName\n");
 
                 while (rs.next()) {
-                    writer.append(String.valueOf(rs.getString("Front"))).append(",").append(rs.getString("Back")).append(",").append(rs.getString("DeckName")).append(",\n");
+                    writer.append(String.valueOf(rs.getString("CardID"))).append(",")
+                            .append(rs.getString("Front")).append(",")
+                            .append(rs.getString("Back")).append(",")
+                            .append(rs.getString("DeckID")).append(",")
+                            .append(rs.getString("DeckName")).append(",\n");
                 }
                 writer.flush();
                 writer.close();
@@ -422,14 +426,13 @@ public class FlashcardDAO {
                     continue;
                 }
 
-                String id = "CD" + UUID.randomUUID().toString().replace("-", "");
                 String[] data = line.split(",");
-                if (data.length == 3) {
-                    if (getDeckID(data[2]).isEmpty()) {
-                        createDeck(data[2]);
+                if (data.length == 5) {
+                    if (getDeckID(data[4]).isEmpty()) {
+                        createDeck(data[4]);
                     }
-                    createCard(id, data[0], data[1], data[2]);
-                    System.out.println("Front: " + data[0] + ", Back: " + data[1] + ", DeckName: " + data[2]);
+                    createCard(data[0], data[1], data[2], data[4]);
+                    System.out.println("CardID: " + data[0] + ", Front: " + data[1] + ", Back: " + data[2] + ", DeckID: " + data[3] + ", DeckName: " + data[4]);
                 }
             }
         } catch (IOException | SQLException e) {
