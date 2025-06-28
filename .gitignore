@@ -38,3 +38,4 @@ build/
 .DS_Store
 /deck_cards.csv
 /deck_cards.json
+/Flashcards.db
