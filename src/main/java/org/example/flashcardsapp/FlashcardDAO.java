@@ -216,6 +216,28 @@ public class FlashcardDAO {
         return card;
     }
 
+    protected String getTotalCardsByDeck(String deckName) throws SQLException {
+        String reviewableSQL = "Select Count(c.CardID) as TotalReviewable from Cards c " +
+                "Join DeckCards dc On c.CardID = dc.CardID " +
+                "where dc.DeckID = ( " +
+                "Select d.DeckID from Decks d where d.DeckName = ? )";
+        PreparedStatement jdbcprepstmt = null;
+        String result = "0";
+
+        try {
+            jdbcprepstmt = jdbcconn.prepareStatement(reviewableSQL);
+            jdbcprepstmt.setString(1, deckName);
+
+            ResultSet jdbcrs = jdbcprepstmt.executeQuery();
+            if (jdbcrs.next()) {
+                result = jdbcrs.getString("TotalReviewable");
+            }
+        } finally {
+            closePrepStmt(jdbcprepstmt);
+        }
+        return result;
+    }
+
     protected String getTotalReviewableCards(String deckname) throws SQLException {
         String reviewableSQL = "Select Count(c.CardID) as TotalReviewable from Cards c " +
                 "Join DeckCards dc On c.CardID = dc.CardID " +
@@ -458,7 +480,7 @@ public class FlashcardDAO {
         PreparedStatement jdbcprepstmt = null;
         ResultSet rs;
         try {
-            String exportJSON = "SELECT c.Front, c.Back, d.DeckName " +
+            String exportJSON = "SELECT c.CardID, c.Front, c.Back, d.DeckID, d.DeckName " +
                     "FROM Cards c " +
                     "JOIN DeckCards dc ON c.CardID = dc.CardID " +
                     "JOIN Decks d ON dc.DeckID = d.DeckID " +
@@ -469,7 +491,8 @@ public class FlashcardDAO {
             rs = jdbcprepstmt.executeQuery();
 
             while (rs.next()) {
-                Map<String, Object> card = new HashMap<>();
+                Map<String, Object> card = new LinkedHashMap<>();
+                card.put("CardID", rs.getString("CardID"));
                 card.put("Front", rs.getString("Front"));
                 card.put("Back", rs.getString("Back"));
                 card.put("DeckName", rs.getString("DeckName"));
@@ -523,11 +546,10 @@ public class FlashcardDAO {
             List<Flashcard> flashcards = gson.fromJson(reader, listType);
 
             for (Flashcard flashcard : flashcards) {
-                String id = "CD" + UUID.randomUUID().toString().replace("-", "");
                 if (getDeckID(flashcard.getDeckName()).isEmpty()) {
                     createDeck(flashcard.getDeckName());
                 }
-                createCard(id, flashcard.getFront(), flashcard.getBack(), flashcard.getDeckName());
+                createCard(flashcard.getCardID(), flashcard.getFront(), flashcard.getBack(), flashcard.getDeckName());
                 System.out.println("Front: " + flashcard.getFront() + ", Back: " + flashcard.getBack() + ", DeckName: " + flashcard.getDeckName());
             }
         } catch (IOException | SQLException e) {

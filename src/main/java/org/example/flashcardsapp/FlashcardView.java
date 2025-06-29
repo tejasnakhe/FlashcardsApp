@@ -16,6 +16,7 @@ import javafx.stage.FileChooser;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
+import java.io.File;
 import java.sql.SQLException;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
@@ -27,7 +28,7 @@ public class FlashcardView {
     private final ObservableMap<Node, String> cardBox = FXCollections.observableHashMap();
     private Map<String, BorderPane> cardMap;
     private int currentCard = 0;
-    private java.io.File selectedFile = null;
+    private File selectedFile = null;
 
     public FlashcardView(FlashcardViewModel viewModel) {
         this.viewModel = viewModel;
@@ -54,20 +55,16 @@ public class FlashcardView {
 
         if (!deckList.isEmpty()) refreshList();
 
-        Button createNew = createButton("Create New", 300, 30);
-        createNew.setTooltip(new Tooltip("Create a new Card/Deck"));
+        Button createNew = createButton("Create New", "Create a new Card/Deck", 300, 30);
         createNew.setOnAction(_ -> createNewObjectWindow(primaryStage, vbox));
 
-        Button deckManagement = createButton("Manage Decks", 300, 30);
-        deckManagement.setTooltip(new Tooltip("Manage available Decks"));
+        Button deckManagement = createButton("Manage Decks", "Manage available Decks", 300, 30);
         deckManagement.setOnAction(_ -> deckManagementWindow(primaryStage));
 
-        Button cardBrowser = createButton("Card Browser", 300, 30);
-        cardBrowser.setTooltip(new Tooltip("View/Manage available Cards"));
+        Button cardBrowser = createButton("Card Browser", "View/Manage available Cards", 300, 30);
         cardBrowser.setOnAction(_ -> cardBrowserWindow(primaryStage));
 
-        Button exitProgram = createButton("Exit", 300, 30);
-        exitProgram.setTooltip(new Tooltip("Exit Program"));
+        Button exitProgram = createButton("Exit", "Exit Program", 300, 30);
         exitProgram.setOnAction(_ -> primaryStage.close());
 
         Region spacer = createRegion();
@@ -79,16 +76,13 @@ public class FlashcardView {
     private void createNewObjectWindow(Stage primaryStage, VBox mainBox) {
         VBox vBox = createVBox();
 
-        Button createCard = createButton("Create Card", 300, 30);
-        createCard.setTooltip(new Tooltip("Create a new Card"));
+        Button createCard = createButton("Create Card", "Create a New Card", 300, 30);
         createCard.setOnAction(_ -> createNewCardWindow(mainBox));
 
-        Button createDeck = createButton("Create Deck", 300, 30);
-        createDeck.setTooltip(new Tooltip("Create a new Deck"));
+        Button createDeck = createButton("Create Deck", "Create a New Deck", 300, 30);
         createDeck.setOnAction(_ -> createNewDeckWindow(primaryStage));
 
-        Button closeWindow = createButton("Close", 300, 30);
-        closeWindow.setTooltip(new Tooltip("Close Window"));
+        Button closeWindow = createButton("Close", "Close Window", 300, 30);
 
         vBox.getChildren().addAll(createCard, createDeck, closeWindow);
 
@@ -97,6 +91,8 @@ public class FlashcardView {
     }
 
     private void buildDeckCards(VBox vbox, String context) throws SQLException {
+        Text totalCardsText = null;
+
         vbox.getChildren().removeIf(node -> node instanceof BorderPane);
         for (String deck : deckList) {
             BorderPane card = new BorderPane();
@@ -137,19 +133,9 @@ public class FlashcardView {
                 viewModel.updateReviewStatus(availableCard.getCardID());
             }
 
-            // --- Right Content (Text) ---
-            Text totalCardsText = new Text(String.valueOf(viewModel.getTotalReviewableCards(deck)));
-            totalCardsText.setFont(Font.font("Ubuntu Sans", 13)); // Explicitly use "System" font family, 12pt size
-
-            // Wrap the Text in a StackPane to vertically center it
-            StackPane rightWrapper = new StackPane(totalCardsText);
-            rightWrapper.setAlignment(Pos.CENTER_RIGHT); // Center vertically, align right horizontally
-            // Ensure wrapper takes full height of the BorderPane slot
-            rightWrapper.setMaxHeight(Double.MAX_VALUE);
-            card.setRight(rightWrapper);
-
             switch (context) {
                 case "Main":
+                    totalCardsText = new Text(String.valueOf(viewModel.getTotalReviewableCards(deck)));
                     card.setOnMouseClicked(_ -> {
                         try {
                             reviewWindow((Stage) vbox.getScene().getWindow(), deck);
@@ -159,12 +145,24 @@ public class FlashcardView {
                     });
                     break;
                 case "Deck Management":
+                    totalCardsText = new Text(String.valueOf(viewModel.getTotalCardsByDeck(deck)));
                     card.setOnMouseClicked(_ -> selectedDeckManagementWindow((Stage) vbox.getScene().getWindow(), deck));
                     break;
 
                 default:
                     break;
             }
+
+            // --- Right Content (Text) ---
+            assert totalCardsText != null;
+            totalCardsText.setFont(Font.font("Ubuntu Sans", 13)); // Explicitly use "System" font family, 12pt size
+
+            // Wrap the Text in a StackPane to vertically center it
+            StackPane rightWrapper = new StackPane(totalCardsText);
+            rightWrapper.setAlignment(Pos.CENTER_RIGHT); // Center vertically, align right horizontally
+            // Ensure wrapper takes full height of the BorderPane slot
+            rightWrapper.setMaxHeight(Double.MAX_VALUE);
+            card.setRight(rightWrapper);
 
             vbox.getChildren().addFirst(card);
             vbox.layout();
@@ -180,7 +178,9 @@ public class FlashcardView {
         List<Button> buttonList = new ArrayList<>();
 
         Label Question = new Label("");
+        Question.setWrapText(true);
         Label Answer = new Label("");
+        Answer.setWrapText(true);
         Answer.setVisible(false);
         updateReviewLabel(reviewableCards, Question, Answer);
 
@@ -206,7 +206,7 @@ public class FlashcardView {
         });
 
         Region spacer = createRegion();
-        HBox hbox = new HBox(10, repeatButton, easyButton, okayButton, hardButton);
+        HBox hbox = new HBox(10, easyButton, okayButton, hardButton, repeatButton);
 
         VBox vbox = createVBox();
         vbox.getChildren().addAll(Question, Answer, spacer, showAnswer, hbox, exitButton);
@@ -269,8 +269,11 @@ public class FlashcardView {
         Label cardFront = new Label("Card Front");
         TextField cardFrontText = new TextField();
         Label cardBack = new Label("Card Back");
-        TextField cardBackText = new TextField();
-        cardBackText.setFont(Font.font("Noto Sans CJK KR", 14));
+        TextArea cardBackText = new TextArea();
+        cardBackText.setWrapText(true);
+        cardBackText.setPrefRowCount(4);
+        cardBackText.setPrefColumnCount(1);
+//        cardBackText.setFont(Font.font("Noto Sans CJK KR", 14));
 
         Label deckListLabel = new Label("Deck");
         ComboBox<String> deckListMenu = new ComboBox<>(deckList);
@@ -311,8 +314,7 @@ public class FlashcardView {
 
     private void cardBrowserWindow(Stage primaryStage) {
         VBox vbox = createVBox();
-        Button closeButton = createButton("Close", 125, 35);
-        closeButton.setTooltip(new Tooltip("Close Window"));
+        Button closeButton = createButton("Close", "Close Window", 125, 35);
 
         TableView<Flashcard> tableView = new TableView<>();
         tableView.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
@@ -355,22 +357,19 @@ public class FlashcardView {
 
         vbox.getChildren().addAll(tableView, closeButton);
 
-        Stage window = createWindow(primaryStage, "Card Browser", vbox, 350, 400);
+        Stage window = createWindow(primaryStage, "Card Browser", vbox, 750, 500);
         closeButton.setOnAction(_ -> window.close());
     }
 
     private void cardManagementWindow(Stage primaryStage, Flashcard clickedCard) {
         VBox vBox = createVBox();
 
-        Button editCard = createButton("Edit Card", 300, 30);
-        editCard.setTooltip(new Tooltip("Edit selected Card Properties"));
+        Button editCard = createButton("Edit Card", "Edit selected Card Properties", 300, 30);
         editCard.setOnAction(_ -> editWindow(primaryStage, clickedCard));
 
-        Button deleteCard = createButton("Delete Card", 300, 30);
-        deleteCard.setTooltip(new Tooltip("Delete selected Card"));
+        Button deleteCard = createButton("Delete Card", "Delete selected Card", 300, 30);
 
-        Button closeWindow = createButton("Close", 300, 30);
-        closeWindow.setTooltip(new Tooltip("Close Window"));
+        Button closeWindow = createButton("Close", "Close Window", 300, 30);
 
         vBox.getChildren().addAll(editCard, deleteCard, closeWindow);
 
@@ -406,7 +405,7 @@ public class FlashcardView {
 
         TextArea cardBackText = new TextArea(flashcardToEdit.getBack());
         cardBackText.setWrapText(true);
-        cardBackText.setPrefRowCount(2);
+        cardBackText.setPrefRowCount(4);
         cardBackText.setPrefColumnCount(1);
 
         Label deckListLabel = new Label("Deck");
@@ -454,16 +453,14 @@ public class FlashcardView {
     private void deckManagementWindow(Stage primaryStage) {
         VBox vbox = createVBox();
         vbox.setFillWidth(false);
-        Button closeButton = createButton("Close", 200, 30);
-        closeButton.setTooltip(new Tooltip("Close Window"));
+        Button closeButton = createButton("Close", "Close Window", 200, 30);
 
-        Button createDeck = createButton("Create New Deck", 200, 30);
-        createDeck.setTooltip(new Tooltip("Create a new Deck"));
+        Button createDeck = createButton("Create New Deck", "Create a New Deck", 200, 30);
         createDeck.setOnAction(_ -> createNewDeckWindow(primaryStage));
 
-        Button importDeck = createButton("Import Deck", 200, 30);
-        importDeck.setTooltip(new Tooltip("Import deck from a CSV/JSON File"));
+        Button importDeck = createButton("Import Deck", "Import deck from a CSV/JSON File", 200, 30);
         importDeck.setOnAction(_ -> importWindow(primaryStage));
+        importDeck.setDisable(true);
 
         Region spacer = createRegion();
         vbox.getChildren().addAll(spacer, createDeck, importDeck, closeButton);
@@ -528,21 +525,17 @@ public class FlashcardView {
 
     private void selectedDeckManagementWindow(Stage primaryStage, String deckname) {
         VBox vbox = createVBox();
-        Button closeButton = createButton("Close", 200, 30);
-        closeButton.setTooltip(new Tooltip("Close Window"));
+        Button closeButton = createButton("Close", "Close Window", 200, 30);
 
-        Button renameDeck = createButton("Rename Deck", 200, 30);
-        renameDeck.setTooltip(new Tooltip("Rename selected Deck"));
-        Button deleteDeck = createButton("Delete Deck", 200, 30);
-        deleteDeck.setTooltip(new Tooltip("Delete selected Deck"));
+        Button renameDeck = createButton("Rename Deck", "Rename selected Deck", 200, 30);
+        Button deleteDeck = createButton("Delete Deck", "Delete selected Deck", 200, 30);
 
         if (deckname.equals("Default")) {
             renameDeck.setDisable(true);
             deleteDeck.setDisable(true);
         }
 
-        Button exportDeck = createButton("Export to File", 200, 30);
-        exportDeck.setTooltip(new Tooltip("Export selected Deck as a CSV/JSON File"));
+        Button exportDeck = createButton("Export to File", "Export selected Deck as a CSV/JSON File", 200, 30);
         exportDeck.setOnAction(_ -> exportWindow(primaryStage, deckname));
 
         Region spacer = createRegion();
@@ -618,7 +611,7 @@ public class FlashcardView {
         closeButton.setOnAction(_ -> window.close());
     }
 
-    private void exportWindow(Stage primaryStage, String deckname) {
+    private void exportWindow(Stage primaryStage, String deckName) {
         GridPane grid = createGrid();
         Button cancelButton = createButton("Cancel", 150, 30);
 
@@ -645,6 +638,7 @@ public class FlashcardView {
         chooseLocationButton.setOnAction(_ -> {
             FileChooser fileChooser = new FileChooser();
             fileChooser.setTitle("Select Save Location");
+            fileChooser.setInitialFileName(deckName);
 
             // Apply file extension based on selected format
             String selectedFormat = formatBox.getValue();
@@ -662,7 +656,7 @@ public class FlashcardView {
 
             if (selectedFile != null) {
                 if (!selectedFile.getName().endsWith(extension)) {
-                    selectedFile = new java.io.File(selectedFile.getAbsolutePath() + extension);
+                    selectedFile = new File(selectedFile.getAbsolutePath() + extension);
                 }
 
                 filePathLabel.setText("Selected: " + selectedFile.getAbsolutePath());
@@ -676,9 +670,9 @@ public class FlashcardView {
                 try {
                     String selectedFormat = formatBox.getValue();
                     if ("CSV".equals(selectedFormat)) {
-                        viewModel.exportToCSV(deckname, selectedFile);
+                        viewModel.exportToCSV(deckName, selectedFile);
                     } else {
-                        viewModel.exportToJSON(deckname, selectedFile);
+                        viewModel.exportToJSON(deckName, selectedFile);
                     }
                     System.out.println("Export successful to: " + selectedFile.getAbsolutePath());
                     window.close();
@@ -812,6 +806,14 @@ public class FlashcardView {
 
     private Button createButton(String displayText, double width, double height) {
         Button button = new Button(displayText);
+        button.setPrefSize(width, height);
+
+        return button;
+    }
+
+    private Button createButton(String displayText, String tooltip, double width, double height) {
+        Button button = new Button(displayText);
+        button.setTooltip(new Tooltip(tooltip));
         button.setPrefSize(width, height);
 
         return button;

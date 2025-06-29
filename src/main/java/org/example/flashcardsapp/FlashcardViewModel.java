@@ -56,6 +56,10 @@ public class FlashcardViewModel {
         deckList.add(deckName);
     }
 
+    protected String getTotalCardsByDeck(String deckName) throws SQLException {
+        return dao.getTotalCardsByDeck(deckName);
+    }
+
     protected String getTotalReviewableCards(String deckName) throws SQLException {
         return dao.getTotalReviewableCards(deckName);
     }
@@ -84,6 +88,11 @@ public class FlashcardViewModel {
 
     protected void renameDeck(String oldName, String newName) throws SQLException {
         dao.renameDeck(oldName, newName);
+        for (Flashcard card : availableCards) {
+            if (card.getDeckName().equals(oldName)) {
+                card.deckNameProperty().set(newName);
+            }
+        }
     }
 
     protected void deleteCard(String cardId) throws SQLException {

@@ -8,7 +8,8 @@ import javafx.beans.property.StringProperty;
 import java.time.LocalDateTime;
 
 public class Flashcard {
-    private final String cardID;
+    @Expose
+    @SerializedName("CardID") private final String cardID;
     @Expose
     @SerializedName("Front") private StringProperty front;
     @Expose
