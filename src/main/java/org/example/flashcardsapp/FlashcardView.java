@@ -8,6 +8,9 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.*;
 import javafx.scene.text.Font;
@@ -37,8 +40,25 @@ public class FlashcardView {
     public VBox initializeMainWindow(Stage primaryStage) {
         deckList = viewModel.getDeckList();
         cardMap = new HashMap<>();
+        VBox menuBox = new VBox();
+
         VBox vbox = createVBox();
+        VBox.setVgrow(vbox, Priority.ALWAYS);
+        vbox.setAlignment(Pos.TOP_CENTER);
         vbox.setFillWidth(false);
+
+        MenuItem create = new MenuItem("Create...");
+        create.setAccelerator(new KeyCodeCombination(KeyCode.N, KeyCombination.SHORTCUT_DOWN));
+        create.setOnAction(_ -> createNewObjectWindow(primaryStage, vbox));
+
+        MenuItem exit = new MenuItem("Exit");
+        exit.setAccelerator(new KeyCodeCombination(KeyCode.X, KeyCombination.SHORTCUT_DOWN));
+        exit.setOnAction(_ -> primaryStage.close());
+
+        Menu file = new Menu("File");
+        file.getItems().addAll(create, new SeparatorMenuItem(), exit);
+        MenuBar mainMenu = new MenuBar(file);
+
         cardBox.put(vbox, "Main");
 
         deckList.addListener((ListChangeListener<String>) change -> {
@@ -55,22 +75,24 @@ public class FlashcardView {
 
         if (!deckList.isEmpty()) refreshList();
 
-        Button createNew = createButton("Create New", "Create a new Card/Deck", 300, 30);
+        Button createNew = createButton("Create New", "Create a new Card/Deck", 150, 30);
         createNew.setOnAction(_ -> createNewObjectWindow(primaryStage, vbox));
 
-        Button deckManagement = createButton("Manage Decks", "Manage available Decks", 300, 30);
+        Button deckManagement = createButton("Manage Decks", "Manage available Decks", 150, 30);
         deckManagement.setOnAction(_ -> deckManagementWindow(primaryStage));
 
-        Button cardBrowser = createButton("Card Browser", "View/Manage available Cards", 300, 30);
+        Button cardBrowser = createButton("Card Browser", "View/Manage available Cards", 150, 30);
         cardBrowser.setOnAction(_ -> cardBrowserWindow(primaryStage));
 
-        Button exitProgram = createButton("Exit", "Exit Program", 300, 30);
-        exitProgram.setOnAction(_ -> primaryStage.close());
+        HBox hbox = new HBox(10);
+        hbox.setPadding(new Insets(20));
+        hbox.setAlignment(Pos.BOTTOM_CENTER);
+        hbox.getChildren().addAll(createNew, deckManagement, cardBrowser);
 
         Region spacer = createRegion();
-        vbox.getChildren().addAll(spacer, createNew, deckManagement, cardBrowser, exitProgram);
+        menuBox.getChildren().addAll(mainMenu, vbox, spacer, hbox);
 
-        return vbox;
+        return menuBox;
     }
 
     private void createNewObjectWindow(Stage primaryStage, VBox mainBox) {
@@ -371,7 +393,7 @@ public class FlashcardView {
 
         filterDecks.setOnAction(_ -> {
             try {
-                if(Objects.equals(filterDecks.getValue(), "All")) {
+                if (Objects.equals(filterDecks.getValue(), "All")) {
                     viewModel.loadAllCards();
                     tableView.setItems(viewModel.getAvailableCards());
                 } else {
@@ -834,6 +856,11 @@ public class FlashcardView {
     private Button createButton(String displayText, double width, double height) {
         Button button = new Button(displayText);
         button.setPrefSize(width, height);
+        button.setStyle("-fx-background-color: #eeeeee; " +
+                "-fx-padding: 5px 20px 5px 20px; " +
+                "-fx-border-color: #B3B3B3; " +
+                "-fx-border-radius: 12px; " +
+                "-fx-background-radius: 12px;");
 
         return button;
     }
@@ -842,6 +869,11 @@ public class FlashcardView {
         Button button = new Button(displayText);
         button.setTooltip(new Tooltip(tooltip));
         button.setPrefSize(width, height);
+        button.setStyle("-fx-background-color: #eeeeee; " +
+                "-fx-padding: 5px 20px 5px 20px; " +
+                "-fx-border-color: #B3B3B3; " +
+                "-fx-border-radius: 12px; " +
+                "-fx-background-radius: 12px;");
 
         return button;
     }
