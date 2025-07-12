@@ -314,6 +314,20 @@ public class FlashcardView {
 
     private void cardBrowserWindow(Stage primaryStage) {
         VBox vbox = createVBox();
+
+        ComboBox<String> filterDecks = new ComboBox<>();
+        filterDecks.getItems().add("All");
+        filterDecks.setValue("All");
+        for (String deck : deckList) {
+            filterDecks.getItems().add(deck);
+        }
+
+        TextField searchField = new TextField();
+        searchField.prefWidth(500);
+        searchField.setPromptText("Type here and press Enter to search.");
+        HBox.setHgrow(searchField, Priority.ALWAYS);
+        HBox hbox = new HBox(20, filterDecks, searchField);
+
         Button closeButton = createButton("Close", "Close Window", 125, 35);
 
         TableView<Flashcard> tableView = new TableView<>();
@@ -355,7 +369,20 @@ public class FlashcardView {
             return row;
         });
 
-        vbox.getChildren().addAll(tableView, closeButton);
+        filterDecks.setOnAction(_ -> {
+            try {
+                if(Objects.equals(filterDecks.getValue(), "All")) {
+                    viewModel.loadAllCards();
+                    tableView.setItems(viewModel.getAvailableCards());
+                } else {
+                    tableView.setItems(viewModel.getCardsByDeck(filterDecks.getValue()));
+                }
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        vbox.getChildren().addAll(hbox, tableView, closeButton);
 
         Stage window = createWindow(primaryStage, "Card Browser", vbox, 750, 500);
         closeButton.setOnAction(_ -> window.close());

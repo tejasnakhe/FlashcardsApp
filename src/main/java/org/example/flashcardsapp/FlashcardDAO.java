@@ -187,12 +187,22 @@ public class FlashcardDAO {
         return result;
     }
 
-    protected List<Flashcard> getAvailableCards() {
+    protected List<Flashcard> getCardsByDeck(String deckName) throws SQLException {
         List<Flashcard> card = new ArrayList<>(List.of());
-        String getCards = "SELECT c.CardID, c.Front, c.Back, d.DeckName " +
-                "FROM Cards c " +
-                "JOIN DeckCards dc ON c.CardID = dc.CardID " +
-                "JOIN Decks d ON dc.DeckID = d.DeckID ";
+        String getCards = "";
+
+        if (Objects.equals(deckName, "All") || Objects.equals(deckName, "all")) {
+            getCards = "SELECT c.CardID, c.Front, c.Back, d.DeckName " +
+                    "FROM Cards c " +
+                    "JOIN DeckCards dc ON c.CardID = dc.CardID " +
+                    "JOIN Decks d ON dc.DeckID = d.DeckID ";
+        } else {
+            getCards = "SELECT c.CardID, c.Front, c.Back, d.DeckName " +
+                    "FROM Cards c " +
+                    "JOIN DeckCards dc ON c.CardID = dc.CardID " +
+                    "JOIN Decks d ON dc.DeckID = d.DeckID " +
+                    "WHERE d.DeckID = " + "'" + getDeckID(deckName) + "'";
+        }
 
         try {
             Statement stmt = jdbcconn.createStatement();
