@@ -509,7 +509,6 @@ public class FlashcardView {
 
         Button importDeck = createButton("Import Deck", "Import deck from a CSV/JSON File", 200, 30);
         importDeck.setOnAction(_ -> importWindow(primaryStage));
-        importDeck.setDisable(true);
 
         Region spacer = createRegion();
         vbox.getChildren().addAll(spacer, createDeck, importDeck, closeButton);
@@ -757,6 +756,7 @@ public class FlashcardView {
             FileChooser fileChooser = new FileChooser();
             fileChooser.setTitle("Select File");
 
+            fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Supported File Types", "*.csv", "*.json"));
             fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV Files", "*.csv"));
             fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("JSON Files", "*.json"));
 

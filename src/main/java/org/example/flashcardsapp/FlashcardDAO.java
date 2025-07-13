@@ -3,6 +3,7 @@ package org.example.flashcardsapp;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
+import javafx.beans.property.StringProperty;
 
 import java.lang.reflect.Type;
 
@@ -474,7 +475,11 @@ public class FlashcardDAO {
     }
 
     protected void importFromJSON(File file) {
-        Gson gson = new GsonBuilder().excludeFieldsWithoutExposeAnnotation().create();
+        GsonBuilder gsonBuilder = new GsonBuilder();
+        gsonBuilder.registerTypeAdapter(StringProperty.class, new StringPropertyAdapter());
+        gsonBuilder.excludeFieldsWithoutExposeAnnotation();
+
+        Gson gson = gsonBuilder.create();
 
         try (FileReader reader = new FileReader(file)) {
             Type listType = new TypeToken<List<Flashcard>>() {
