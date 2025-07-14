@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 
 public class Flashcard {
     @Expose
-    @SerializedName("CardID") private final String cardID;
+    @SerializedName("CardID") private final StringProperty cardID;
     @Expose
     @SerializedName("Front") private StringProperty front;
     @Expose
@@ -24,7 +24,7 @@ public class Flashcard {
     LocalDateTime nextReviewDate;
 
     public Flashcard(String cardID, String front, String back, int reviewInterval, int repetitions) {
-        this.cardID = cardID;
+        this.cardID = new SimpleStringProperty(cardID);
         this.front = new SimpleStringProperty(front);
         this.back = new SimpleStringProperty(back);
         this.reviewInterval = reviewInterval;
@@ -35,7 +35,7 @@ public class Flashcard {
     }
 
     public Flashcard(String cardID, String front, String back, String deckName) {
-        this.cardID = cardID;
+        this.cardID = new SimpleStringProperty(cardID);
         this.front = new SimpleStringProperty(front);
         this.back = new SimpleStringProperty(back);
         this.deckName = new SimpleStringProperty(deckName);
@@ -47,7 +47,7 @@ public class Flashcard {
     }
 
     public String getCardID() {
-        return cardID;
+        return cardID.get();
     }
 
     public String getFront() {

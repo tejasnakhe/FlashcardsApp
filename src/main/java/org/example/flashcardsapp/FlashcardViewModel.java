@@ -20,7 +20,11 @@ public class FlashcardViewModel {
         // that automatically notifies its listeners (like TableView) when it changes.
         this.availableCards = FXCollections.observableArrayList();
         this.deckList = FXCollections.observableArrayList();
-        loadAllCards();
+        try {
+            loadAllCards();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
         loadAllDecks();
     }
 
@@ -29,12 +33,19 @@ public class FlashcardViewModel {
         return availableCards;
     }
 
+    public ObservableList<Flashcard> getCardsByDeck(String deckName) throws SQLException {
+        List<Flashcard> deckCards = dao.getCardsByDeck(deckName); // Get cards from a specific deck
+
+        this.availableCards.setAll(deckCards);
+        return availableCards;
+    }
+
     public ObservableList<String> getDeckList() {
         return deckList;
     }
 
-    public void loadAllCards() {
-        List<Flashcard> availableCards = dao.getAvailableCards(); // Get all cards from your DAO
+    public void loadAllCards() throws SQLException {
+        List<Flashcard> availableCards = dao.getCardsByDeck("All"); // Get all cards from your DAO
         // Use setAll() to replace the entire content of the observable list.
         // This is efficient and triggers a single update event for the TableView.
         this.availableCards.setAll(availableCards);

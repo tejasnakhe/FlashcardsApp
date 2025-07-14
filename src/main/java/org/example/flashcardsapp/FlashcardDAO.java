@@ -3,6 +3,7 @@ package org.example.flashcardsapp;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
+import javafx.beans.property.StringProperty;
 
 import java.lang.reflect.Type;
 
@@ -261,12 +262,22 @@ public class FlashcardDAO {
         return result;
     }
 
-    protected List<Flashcard> getAvailableCards() {
+    protected List<Flashcard> getCardsByDeck(String deckName) throws SQLException {
         List<Flashcard> card = new ArrayList<>(List.of());
-        String getCards = "SELECT c.CardID, c.Front, c.Back, d.DeckName " +
-                "FROM Cards c " +
-                "JOIN DeckCards dc ON c.CardID = dc.CardID " +
-                "JOIN Decks d ON dc.DeckID = d.DeckID ";
+        String getCards = "";
+
+        if (Objects.equals(deckName, "All") || Objects.equals(deckName, "all")) {
+            getCards = "SELECT c.CardID, c.Front, c.Back, d.DeckName " +
+                    "FROM Cards c " +
+                    "JOIN DeckCards dc ON c.CardID = dc.CardID " +
+                    "JOIN Decks d ON dc.DeckID = d.DeckID ";
+        } else {
+            getCards = "SELECT c.CardID, c.Front, c.Back, d.DeckName " +
+                    "FROM Cards c " +
+                    "JOIN DeckCards dc ON c.CardID = dc.CardID " +
+                    "JOIN Decks d ON dc.DeckID = d.DeckID " +
+                    "WHERE d.DeckID = " + "'" + getDeckID(deckName) + "'";
+        }
 
         try {
             Statement stmt = jdbcconn.createStatement();
@@ -538,7 +549,11 @@ public class FlashcardDAO {
     }
 
     protected void importFromJSON(File file) {
-        Gson gson = new GsonBuilder().excludeFieldsWithoutExposeAnnotation().create();
+        GsonBuilder gsonBuilder = new GsonBuilder();
+        gsonBuilder.registerTypeAdapter(StringProperty.class, new StringPropertyAdapter());
+        gsonBuilder.excludeFieldsWithoutExposeAnnotation();
+
+        Gson gson = gsonBuilder.create();
 
         try (FileReader reader = new FileReader(file)) {
             Type listType = new TypeToken<List<Flashcard>>() {
