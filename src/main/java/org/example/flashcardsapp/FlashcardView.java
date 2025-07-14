@@ -857,10 +857,9 @@ public class FlashcardView {
         Button button = new Button(displayText);
         button.setPrefSize(width, height);
         button.setStyle("-fx-background-color: #eeeeee; " +
-                "-fx-padding: 5px 20px 5px 20px; " +
                 "-fx-border-color: #B3B3B3; " +
-                "-fx-border-radius: 12px; " +
-                "-fx-background-radius: 12px;");
+                "-fx-border-radius: 11px; " +
+                "-fx-background-radius: 11px;");
 
         return button;
     }
@@ -870,10 +869,9 @@ public class FlashcardView {
         button.setTooltip(new Tooltip(tooltip));
         button.setPrefSize(width, height);
         button.setStyle("-fx-background-color: #eeeeee; " +
-                "-fx-padding: 5px 20px 5px 20px; " +
                 "-fx-border-color: #B3B3B3; " +
-                "-fx-border-radius: 12px; " +
-                "-fx-background-radius: 12px;");
+                "-fx-border-radius: 11px; " +
+                "-fx-background-radius: 11px;");
 
         return button;
     }

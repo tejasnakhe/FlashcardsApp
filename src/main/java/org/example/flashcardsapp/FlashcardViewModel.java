@@ -125,7 +125,7 @@ public class FlashcardViewModel {
     }
 
     protected void importFromCSV(File file) throws SQLException {
-        dao.importFromCSV(file);
+        deckList.addFirst(dao.importFromCSV(file));
     }
 
     protected void exportToJSON(String deck, File file) throws SQLException {
@@ -133,6 +133,6 @@ public class FlashcardViewModel {
     }
 
     protected void importFromJSON(File file) throws SQLException {
-        dao.importFromJSON(file);
+        deckList.addFirst(dao.importFromJSON(file));
     }
 }

@@ -400,7 +400,7 @@ public class FlashcardDAO {
                             .append(rs.getString("Front")).append(",")
                             .append(rs.getString("Back")).append(",")
                             .append(rs.getString("DeckID")).append(",")
-                            .append(rs.getString("DeckName")).append(",\n");
+                            .append(rs.getString("DeckName")).append("\n");
                 }
                 writer.flush();
                 writer.close();
@@ -449,7 +449,8 @@ public class FlashcardDAO {
         }
     }
 
-    protected void importFromCSV(File file) {
+    protected String importFromCSV(File file) {
+        String deckName = null;
         try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
             String line;
             boolean isHeader = true;
@@ -464,6 +465,7 @@ public class FlashcardDAO {
                 if (data.length == 5) {
                     if (getDeckID(data[4]).isEmpty()) {
                         createDeck(data[4]);
+                        deckName = data[4];
                     }
                     createCard(data[0], data[1], data[2], data[4]);
                     System.out.println("CardID: " + data[0] + ", Front: " + data[1] + ", Back: " + data[2] + ", DeckID: " + data[3] + ", DeckName: " + data[4]);
@@ -472,9 +474,11 @@ public class FlashcardDAO {
         } catch (IOException | SQLException e) {
             throw new RuntimeException(e.getMessage());
         }
+        return deckName;
     }
 
-    protected void importFromJSON(File file) {
+    protected String importFromJSON(File file) {
+        String deckName = null;
         GsonBuilder gsonBuilder = new GsonBuilder();
         gsonBuilder.registerTypeAdapter(StringProperty.class, new StringPropertyAdapter());
         gsonBuilder.excludeFieldsWithoutExposeAnnotation();
@@ -489,6 +493,7 @@ public class FlashcardDAO {
             for (Flashcard flashcard : flashcards) {
                 if (getDeckID(flashcard.getDeckName()).isEmpty()) {
                     createDeck(flashcard.getDeckName());
+                    deckName = flashcard.getDeckName();
                 }
                 createCard(flashcard.getCardID(), flashcard.getFront(), flashcard.getBack(), flashcard.getDeckName());
                 System.out.println("Front: " + flashcard.getFront() + ", Back: " + flashcard.getBack() + ", DeckName: " + flashcard.getDeckName());
@@ -496,5 +501,6 @@ public class FlashcardDAO {
         } catch (IOException | SQLException e) {
             throw new RuntimeException(e.getMessage());
         }
+        return deckName;
     }
 }
