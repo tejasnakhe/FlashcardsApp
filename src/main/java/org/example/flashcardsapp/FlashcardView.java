@@ -84,9 +84,8 @@ public class FlashcardView {
         Button cardBrowser = createButton("Card Browser", "View/Manage available Cards", 150, 30);
         cardBrowser.setOnAction(_ -> cardBrowserWindow(primaryStage));
 
-        HBox hbox = new HBox(10);
-        hbox.setPadding(new Insets(20));
-        hbox.setAlignment(Pos.BOTTOM_CENTER);
+        HBox hbox = createHBox(10);
+        hbox.setPadding(new Insets(25));
         hbox.getChildren().addAll(createNew, deckManagement, cardBrowser);
 
         Region spacer = createRegion();
@@ -286,34 +285,40 @@ public class FlashcardView {
 
     private void createNewCardWindow(VBox mainWindow) {
         Stage primaryStage = (Stage) mainWindow.getScene().getWindow();
-        GridPane grid = createGrid();
+        VBox vBox = createVBox();
+        HBox cfBox = createHBox(10);
+        HBox cbBox = createHBox(10);
+        HBox dlBox = createHBox(35);
+        HBox bBox = createHBox(75);
 
         Label cardFront = new Label("Card Front");
         TextField cardFrontText = new TextField();
+        cardFrontText.setPromptText("Enter Card Front");
+        cfBox.getChildren().addAll(cardFront, cardFrontText);
+
         Label cardBack = new Label("Card Back");
         TextArea cardBackText = new TextArea();
+        cardBackText.setPromptText("Enter Card Back");
         cardBackText.setWrapText(true);
-        cardBackText.setPrefRowCount(4);
-        cardBackText.setPrefColumnCount(1);
-//        cardBackText.setFont(Font.font("Noto Sans CJK KR", 14));
+        cardBackText.setPrefRowCount(3);
+        cardBackText.setPrefColumnCount(11);
+        cbBox.getChildren().addAll(cardBack, cardBackText);
 
         Label deckListLabel = new Label("Deck");
         ComboBox<String> deckListMenu = new ComboBox<>(deckList);
         deckListMenu.setValue(deckList.getLast());
+        Region dlSpacer = new Region();
+        dlSpacer.setMinWidth(40);
+        dlBox.getChildren().addAll(deckListLabel, dlSpacer, deckListMenu);
 
         Button acceptButton = createButton("Accept", 75, 25);
         Button cancelButton = createButton("Cancel", 75, 25);
+        bBox.getChildren().addAll(acceptButton, cancelButton);
 
-        grid.add(cardFront, 0, 1);
-        grid.add(cardFrontText, 1, 1);
-        grid.add(cardBack, 0, 3);
-        grid.add(cardBackText, 1, 3);
-        grid.add(deckListLabel, 0, 4);
-        grid.add(deckListMenu, 1, 4);
-        grid.add(acceptButton, 1, 5);
-        grid.add(cancelButton, 2, 5);
-
-        Stage window = createWindow(primaryStage, "New Card", grid);
+        Region spacer = new Region();
+        spacer.setMinHeight(10);
+        vBox.getChildren().addAll(cfBox, cbBox, dlBox, spacer, bBox);
+        Stage window = createWindow(primaryStage, "Create New Card", vBox);
 
         acceptButton.setOnAction(_ -> {
             try {
@@ -520,39 +525,55 @@ public class FlashcardView {
     }
 
     private void createNewDeckWindow(Stage primaryStage) {
-        GridPane grid = createGrid();
+        VBox vBox = createVBox();
+        HBox nBox = createHBox(10);
+        HBox dBox = createHBox(10);
+        HBox bBox = createHBox(75);
+
         AtomicReference<String> newDeck = new AtomicReference<>("");
+
+        Label deckName = new Label("Deck Name");
+        TextField deckNameText = new TextField();
+        deckNameText.setPromptText("Enter Deck Name");
+        nBox.getChildren().addAll(deckName, deckNameText);
+
+        Label deckDescription = new Label("Description");
+        TextArea deckDescriptionText = new TextArea();
+        deckDescriptionText.setWrapText(true);
+        deckDescriptionText.setPrefRowCount(3);
+        deckDescriptionText.setPrefColumnCount(11);
+        deckDescriptionText.setPromptText("Enter Description (Optional)");
+        dBox.getChildren().addAll(deckDescription, deckDescriptionText);
 
         Button acceptButton = createButton("Accept", 75, 25);
         Button cancelButton = createButton("Cancel", 75, 25);
+        bBox.getChildren().addAll(acceptButton, cancelButton);
 
-        Label deckName = new Label("Deck Name:");
-        TextField deckNameText = new TextField();
-        deckNameText.setPromptText("Type new item here");
-
-        grid.add(deckName, 0, 1);
-        grid.add(deckNameText, 1, 1);
-        grid.add(acceptButton, 1, 3);
-        grid.add(cancelButton, 2, 3);
-
-        Stage window = createWindow(primaryStage, "Create New Deck", grid);
+        Region spacer = new Region();
+        spacer.setMinHeight(10);
+        vBox.getChildren().addAll(nBox, dBox, spacer, bBox);
+        Stage window = createWindow(primaryStage, "Create New Deck", vBox);
 
         acceptButton.setOnAction(_ -> {
-            String newDeckName = deckNameText.getText().trim();
+            String newDeckName = deckDescriptionText.getText().trim();
+
+            // Check for Empty Deck Name
             if (newDeckName.isEmpty()) {
                 showAlertDialog(AlertType.WARNING, "Empty Deck Name",
                         "Deck name cannot be empty. Please enter a name.");
                 return;
             }
 
+            // Check for Duplicate Deck Name
             boolean isValidDeck = true;
             for (String deck : deckList) {
-                if (deckNameText.getText().trim().equalsIgnoreCase(deck)) {
+                if (deckDescriptionText.getText().trim().equalsIgnoreCase(deck)) {
                     isValidDeck = false;
                     break;
                 }
             }
 
+            // Create new Deck if Deck Name is valid
             if (isValidDeck) {
                 newDeck.set(newDeckName);
                 if (!newDeck.get().isEmpty()) {
@@ -606,7 +627,7 @@ public class FlashcardView {
             grid.add(acceptButton, 1, 3);
             grid.add(cancelButton, 2, 3);
 
-            Stage renamewindow = createWindow(window, "Create New Deck", grid);
+            Stage renameWindow = createWindow(window, "Rename Deck", grid);
 
             acceptButton.setOnAction(_ -> {
                 if (!deckNameText.getText().isEmpty()) {
@@ -626,9 +647,9 @@ public class FlashcardView {
                         throw new RuntimeException(e);
                     }
                 }
-                renamewindow.close();
+                renameWindow.close();
             });
-            cancelButton.setOnAction(_ -> renamewindow.close());
+            cancelButton.setOnAction(_ -> renameWindow.close());
         });
 
         deleteDeck.setOnAction(_ -> {
@@ -661,9 +682,8 @@ public class FlashcardView {
 
     private void exportWindow(Stage primaryStage, String deckName) {
         VBox vBox = createVBox();
-        HBox fBox = new HBox(15);
-        fBox.setAlignment(Pos.CENTER);
-        HBox bBox = new HBox(20);
+        HBox fBox = createHBox(15);
+        HBox bBox = createHBox(20);
 
         Label filePathLabel = new Label("No location selected for Export");
         filePathLabel.setFont(new Font(14));
@@ -741,7 +761,7 @@ public class FlashcardView {
 
     private void importWindow(Stage primaryStage) {
         VBox vBox = createVBox();
-        HBox hBox = new HBox(20);
+        HBox hBox = createHBox(20);
 
         Label filePathLabel = new Label("No File selected for Import");
         filePathLabel.setFont(new Font(14));
@@ -889,9 +909,16 @@ public class FlashcardView {
     private VBox createVBox() {
         VBox vbox = new VBox(15);
         vbox.setPadding(new Insets(25, 25, 25, 25));
-        vbox.setAlignment(Pos.BOTTOM_CENTER);
+        vbox.setAlignment(Pos.CENTER);
 
         return vbox;
+    }
+
+    private HBox createHBox(int prefWidth) {
+        HBox hBox = new HBox(prefWidth);
+        hBox.setAlignment(Pos.CENTER);
+
+        return hBox;
     }
 
     private GridPane createGrid() {
