@@ -660,26 +660,31 @@ public class FlashcardView {
     }
 
     private void exportWindow(Stage primaryStage, String deckName) {
-        GridPane grid = createGrid();
-        Button cancelButton = createButton("Cancel", 150, 30);
+        VBox vBox = createVBox();
+        HBox fBox = new HBox(15);
+        fBox.setAlignment(Pos.CENTER);
+        HBox bBox = new HBox(20);
 
-        Label formatLabel = new Label("Export Format: ");
+        Label filePathLabel = new Label("No location selected for Export");
+        filePathLabel.setFont(new Font(14));
+
+        Label formatLabel = new Label("Export Format :");
         ComboBox<String> formatBox = new ComboBox<>();
         formatBox.getItems().addAll("CSV", "JSON");
         formatBox.setValue("CSV");
-
-        Label filePathLabel = new Label("No location selected");
         Button chooseLocationButton = createButton("Choose Location", 150, 30);
+        fBox.getChildren().addAll(formatLabel, formatBox);
+
         Button exportDeck = createButton("Export", 150, 30);
+        Button cancelButton = createButton("Cancel", 150, 30);
 
-        grid.add(formatLabel, 0, 0);
-        grid.add(formatBox, 1, 0);
-        grid.add(filePathLabel, 0, 1);
-        grid.add(chooseLocationButton, 0, 2);
-        grid.add(exportDeck, 0, 5);
-        grid.add(cancelButton, 1, 5);
+        Region bspacer = new Region();
+        bspacer.setMinHeight(10);
 
-        Stage window = createWindow(primaryStage, "Export Deck", grid);
+        bBox.getChildren().addAll(exportDeck, cancelButton);
+        vBox.getChildren().addAll(filePathLabel, chooseLocationButton, fBox, bspacer, bBox);
+
+        Stage window = createWindow(primaryStage, "Export Deck", vBox);
         cancelButton.setOnAction(_ -> window.close());
 
         // Button to allow users to select a file location
@@ -707,7 +712,8 @@ public class FlashcardView {
                     selectedFile = new File(selectedFile.getAbsolutePath() + extension);
                 }
 
-                filePathLabel.setText("Selected: " + selectedFile.getAbsolutePath());
+                filePathLabel.setText(selectedFile.getAbsolutePath());
+                filePathLabel.setTooltip(new Tooltip(selectedFile.getAbsolutePath()));
                 saveWindow.close();
             }
         });
@@ -734,19 +740,22 @@ public class FlashcardView {
     }
 
     private void importWindow(Stage primaryStage) {
-        GridPane grid = createGrid();
-        Button cancelButton = createButton("Cancel", 150, 30);
+        VBox vBox = createVBox();
+        HBox hBox = new HBox(20);
 
-        Label filePathLabel = new Label("No File selected");
+        Label filePathLabel = new Label("No File selected for Import");
+        filePathLabel.setFont(new Font(14));
+
         Button chooseLocationButton = createButton("Choose File", 150, 30);
         Button importDeck = createButton("Import", 150, 30);
+        Button cancelButton = createButton("Cancel", 150, 30);
 
-        grid.add(filePathLabel, 0, 1);
-        grid.add(chooseLocationButton, 0, 2);
-        grid.add(importDeck, 0, 5);
-        grid.add(cancelButton, 1, 5);
+        Region spacer = new Region();
+        spacer.setMinHeight(20);
+        hBox.getChildren().addAll(importDeck, cancelButton);
+        vBox.getChildren().addAll(filePathLabel, chooseLocationButton, spacer, hBox);
 
-        Stage window = createWindow(primaryStage, "Export Deck", grid);
+        Stage window = createWindow(primaryStage, "Import Deck", vBox);
         cancelButton.setOnAction(_ -> {
             selectedFile = null;
             window.close();
@@ -765,7 +774,8 @@ public class FlashcardView {
             selectedFile = fileChooser.showOpenDialog(openWindow);
 
             if (selectedFile != null) {
-                filePathLabel.setText("Selected File: " + selectedFile.getAbsolutePath());
+                filePathLabel.setText(selectedFile.getAbsolutePath());
+                filePathLabel.setTooltip(new Tooltip(selectedFile.getAbsolutePath()));
                 openWindow.close();
             }
         });
