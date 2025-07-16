@@ -54,8 +54,8 @@ public class FlashcardDAO {
         createDeckCardEntry(cardId, getDeckID(deckName));
     }
 
-    protected void createDeck(String name) throws SQLException {
-        String insertSQL = "INSERT IGNORE INTO Decks(DeckID, DeckName) VALUES (?, ?)";
+    protected void createDeck(String deckName, String deckDescription) throws SQLException {
+        String insertSQL = "INSERT IGNORE INTO Decks(DeckID, DeckName, Description) VALUES (?, ?, ?)";
         PreparedStatement jdbcprepstmt = null;
 
         try {
@@ -63,7 +63,8 @@ public class FlashcardDAO {
 
             jdbcprepstmt = jdbcconn.prepareStatement(insertSQL);
             jdbcprepstmt.setString(1, id);
-            jdbcprepstmt.setString(2, name);
+            jdbcprepstmt.setString(2, deckName);
+            jdbcprepstmt.setString(3, deckDescription);
 
             jdbcprepstmt.executeUpdate();
             jdbcconn.commit();
@@ -190,7 +191,7 @@ public class FlashcardDAO {
 
     protected List<Flashcard> getCardsByDeck(String deckName) throws SQLException {
         List<Flashcard> card = new ArrayList<>(List.of());
-        String getCards = "";
+        String getCards;
 
         if (Objects.equals(deckName, "All") || Objects.equals(deckName, "all")) {
             getCards = "SELECT c.CardID, c.Front, c.Back, d.DeckName " +
@@ -319,15 +320,16 @@ public class FlashcardDAO {
         }
     }
 
-    protected void renameDeck(String oldName, String newName)
+    protected void editDeck(String oldName, String newName, String newDescription)
             throws SQLException {
-        String updateSQL = "Update Decks set DeckName = ? where DeckID = ?";
+        String updateSQL = "Update Decks set DeckName = ?, Description = ? where DeckID = ?";
         PreparedStatement jdbcprepstmt = null;
 
         try {
             jdbcprepstmt = jdbcconn.prepareStatement(updateSQL);
             jdbcprepstmt.setString(1, newName);
-            jdbcprepstmt.setString(2, getDeckID(oldName));
+            jdbcprepstmt.setString(2, newDescription);
+            jdbcprepstmt.setString(3, getDeckID(oldName));
 
             jdbcprepstmt.executeUpdate();
             jdbcconn.commit();
@@ -464,7 +466,7 @@ public class FlashcardDAO {
                 String[] data = line.split(",");
                 if (data.length == 5) {
                     if (getDeckID(data[4]).isEmpty()) {
-                        createDeck(data[4]);
+                        createDeck(data[4], null);
                         deckName = data[4];
                     }
                     createCard(data[0], data[1], data[2], data[4]);
@@ -492,7 +494,7 @@ public class FlashcardDAO {
 
             for (Flashcard flashcard : flashcards) {
                 if (getDeckID(flashcard.getDeckName()).isEmpty()) {
-                    createDeck(flashcard.getDeckName());
+                    createDeck(flashcard.getDeckName(), null);
                     deckName = flashcard.getDeckName();
                 }
                 createCard(flashcard.getCardID(), flashcard.getFront(), flashcard.getBack(), flashcard.getDeckName());

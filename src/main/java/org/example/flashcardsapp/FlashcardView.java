@@ -22,9 +22,13 @@ import javafx.stage.Stage;
 import java.io.File;
 import java.sql.SQLException;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicReference;
 
 public class FlashcardView {
+    private enum DeckWindowMode {
+        CREATE,
+        EDIT
+    }
+
     private final FlashcardViewModel viewModel;
     private List<Flashcard> reviewableCards;
     private ObservableList<String> deckList;
@@ -101,7 +105,7 @@ public class FlashcardView {
         createCard.setOnAction(_ -> createNewCardWindow(mainBox));
 
         Button createDeck = createButton("Create Deck", "Create a New Deck", 300, 30);
-        createDeck.setOnAction(_ -> createNewDeckWindow(primaryStage));
+        createDeck.setOnAction(_ -> deckWindow(primaryStage, DeckWindowMode.CREATE, null));
 
         Button closeWindow = createButton("Close", "Close Window", 300, 30);
 
@@ -510,7 +514,7 @@ public class FlashcardView {
         Button closeButton = createButton("Close", "Close Window", 200, 30);
 
         Button createDeck = createButton("Create New Deck", "Create a New Deck", 200, 30);
-        createDeck.setOnAction(_ -> createNewDeckWindow(primaryStage));
+        createDeck.setOnAction(_ -> deckWindow(primaryStage, DeckWindowMode.CREATE, null));
 
         Button importDeck = createButton("Import Deck", "Import deck from a CSV/JSON File", 200, 30);
         importDeck.setOnAction(_ -> importWindow(primaryStage));
@@ -524,18 +528,16 @@ public class FlashcardView {
         closeButton.setOnAction(_ -> window.close());
     }
 
-    private void createNewDeckWindow(Stage primaryStage) {
+    private void deckWindow(Stage primaryStage, DeckWindowMode mode, String originalDeckName) {
         VBox vBox = createVBox();
         HBox nBox = createHBox(10);
         HBox dBox = createHBox(10);
         HBox bBox = createHBox(75);
 
-        AtomicReference<String> newDeck = new AtomicReference<>("");
-
-        Label deckName = new Label("Deck Name");
+        Label deckNameLabel = new Label("Deck Name");
         TextField deckNameText = new TextField();
         deckNameText.setPromptText("Enter Deck Name");
-        nBox.getChildren().addAll(deckName, deckNameText);
+        nBox.getChildren().addAll(deckNameLabel, deckNameText);
 
         Label deckDescription = new Label("Description");
         TextArea deckDescriptionText = new TextArea();
@@ -552,116 +554,113 @@ public class FlashcardView {
         Region spacer = new Region();
         spacer.setMinHeight(10);
         vBox.getChildren().addAll(nBox, dBox, spacer, bBox);
-        Stage window = createWindow(primaryStage, "Create New Deck", vBox);
 
-        acceptButton.setOnAction(_ -> {
-            String newDeckName = deckDescriptionText.getText().trim();
+        String windowTitle;
+        if (mode == DeckWindowMode.EDIT) {
+            windowTitle = "Edit Deck";
+            deckNameText.setText(originalDeckName);
+        } else {
+            windowTitle = "Create Deck";
+        }
 
-            // Check for Empty Deck Name
-            if (newDeckName.isEmpty()) {
-                showAlertDialog(AlertType.WARNING, "Empty Deck Name",
-                        "Deck name cannot be empty. Please enter a name.");
-                return;
-            }
+        Stage window = createWindow(primaryStage, windowTitle, vBox);
 
-            // Check for Duplicate Deck Name
-            boolean isValidDeck = true;
-            for (String deck : deckList) {
-                if (deckDescriptionText.getText().trim().equalsIgnoreCase(deck)) {
-                    isValidDeck = false;
-                    break;
-                }
-            }
+        switch (mode) {
+            case CREATE:
+                acceptButton.setOnAction(_ -> {
+                    String newDeckName = deckNameText.getText().trim();
+                    String newDeckDescription = deckDescriptionText.getText();
 
-            // Create new Deck if Deck Name is valid
-            if (isValidDeck) {
-                newDeck.set(newDeckName);
-                if (!newDeck.get().isEmpty()) {
-                    try {
-                        viewModel.createNewDeck(newDeck.get());
-                        window.close();
-                    } catch (SQLException e) {
-                        throw new RuntimeException(e);
+                    // Check for Empty Deck Name
+                    if (newDeckName.isEmpty()) {
+                        showAlertDialog(AlertType.WARNING, "Empty Deck Name",
+                                "Deck name cannot be empty. Please enter a name.");
+                        return;
                     }
-                }
-            } else {
-                showAlertDialog(AlertType.ERROR, "Invalid Deck", "A deck with the name '" +
-                        newDeckName + "' already exists. Please choose a different name.");
-            }
-        });
+
+                    // Check for Duplicate Deck Name
+                    boolean isValidDeck = true;
+                    for (String deck : deckList) {
+                        if (deckNameText.getText().trim().equalsIgnoreCase(deck)) {
+                            isValidDeck = false;
+                            break;
+                        }
+                    }
+
+                    // Create new Deck if Deck Name is valid
+                    if (isValidDeck) {
+                        try {
+                            viewModel.createNewDeck(newDeckName, newDeckDescription);
+                            window.close();
+                        } catch (SQLException e) {
+                            throw new RuntimeException(e);
+                        }
+                    } else {
+                        showAlertDialog(AlertType.ERROR, "Invalid Deck", "A deck with the name '" +
+                                newDeckName + "' already exists. Please choose a different name.");
+                    }
+                });
+                break;
+
+            case EDIT:
+                deckNameText.setText(originalDeckName);
+                acceptButton.setOnAction(_ -> {
+                    if (!deckNameText.getText().isEmpty()) {
+                        try {
+                            viewModel.editDeck(originalDeckName, deckNameText.getText(), deckDescriptionText.getText());
+                            int Index = -1;
+                            for (int i = 0; i < deckList.size(); i++) {
+                                if (deckList.get(i).equals(originalDeckName)) {
+                                    Index = i;
+                                    break;
+                                }
+                            }
+                            if (Index != -1) {
+                                deckList.set(Index, deckNameText.getText());
+                            }
+                            window.close();
+                        } catch (SQLException e) {
+                            throw new RuntimeException(e);
+                        }
+                    }
+                });
+                break;
+        }
         cancelButton.setOnAction(_ -> window.close());
     }
 
-    private void selectedDeckManagementWindow(Stage primaryStage, String deckname) {
+    private void selectedDeckManagementWindow(Stage primaryStage, String deckName) {
         VBox vbox = createVBox();
         Button closeButton = createButton("Close", "Close Window", 200, 30);
 
-        Button renameDeck = createButton("Rename Deck", "Rename selected Deck", 200, 30);
+        Button editDeck = createButton("Edit Deck", "Edit selected Deck", 200, 30);
         Button deleteDeck = createButton("Delete Deck", "Delete selected Deck", 200, 30);
 
-        if (deckname.equals("Default")) {
-            renameDeck.setDisable(true);
+        if (deckName.equals("Default")) {
+            editDeck.setDisable(true);
             deleteDeck.setDisable(true);
         }
 
         Button exportDeck = createButton("Export to File", "Export selected Deck as a CSV/JSON File", 200, 30);
-        exportDeck.setOnAction(_ -> exportWindow(primaryStage, deckname));
+        exportDeck.setOnAction(_ -> exportWindow(primaryStage, deckName));
 
         Region spacer = createRegion();
-        vbox.getChildren().addAll(spacer, renameDeck, deleteDeck, exportDeck, closeButton);
+        vbox.getChildren().addAll(spacer, editDeck, deleteDeck, exportDeck, closeButton);
 
-        Stage window = createWindow(primaryStage, "Manage " + deckname, vbox, 300, 200);
+        Stage window = createWindow(primaryStage, "Manage " + deckName, vbox, 300, 200);
 
-        renameDeck.setOnAction(_ -> {
-            GridPane grid = createGrid();
-
-            Button acceptButton = createButton("Accept", 75, 25);
-            Button cancelButton = createButton("Cancel", 75, 25);
-
-            Label deckName = new Label("Deck Name:");
-            TextField deckNameText = new TextField();
-            deckNameText.setText(deckname);
-
-            grid.add(deckName, 0, 1);
-            grid.add(deckNameText, 1, 1);
-            grid.add(acceptButton, 1, 3);
-            grid.add(cancelButton, 2, 3);
-
-            Stage renameWindow = createWindow(window, "Rename Deck", grid);
-
-            acceptButton.setOnAction(_ -> {
-                if (!deckNameText.getText().isEmpty()) {
-                    try {
-                        viewModel.renameDeck(deckname, deckNameText.getText());
-                        int Index = -1;
-                        for (int i = 0; i < deckList.size(); i++) {
-                            if (deckList.get(i).equals(deckname)) {
-                                Index = i;
-                                break;
-                            }
-                        }
-                        if (Index != -1) {
-                            deckList.set(Index, deckNameText.getText());
-                        }
-                    } catch (SQLException e) {
-                        throw new RuntimeException(e);
-                    }
-                }
-                renameWindow.close();
-            });
-            cancelButton.setOnAction(_ -> renameWindow.close());
-        });
+        editDeck.setOnAction(_ -> deckWindow(primaryStage, DeckWindowMode.EDIT, deckName));
 
         deleteDeck.setOnAction(_ -> {
             boolean confirmDelete = showAlertDialog(AlertType.CONFIRMATION, "Confirm Deletion",
                     "Are you sure you want to delete the " +
-                            "\nDeck '" + deckname + "' ?. " +
+                            "\nDeck '" + deckName + "' ?. " +
                             "\nThis action is irreversible.");
             if (confirmDelete) {
                 try {
                     // Transfer all cards from the deck being deleted to the 'Default' deck
                     for (Flashcard card : viewModel.getAvailableCards()) {
-                        if (card.getDeckName().equals(deckname)) {
+                        if (card.getDeckName().equals(deckName)) {
                             viewModel.editCard(card.getFront(),
                                     card.getBack(),
                                     "Default",
@@ -670,7 +669,7 @@ public class FlashcardView {
                     }
 
                     // Delete deck
-                    viewModel.deleteDeck(deckname);
+                    viewModel.deleteDeck(deckName);
                     window.close();
                 } catch (SQLException e) {
                     System.err.println("Error deleting deck: " + e.getMessage());
@@ -919,15 +918,6 @@ public class FlashcardView {
         hBox.setAlignment(Pos.CENTER);
 
         return hBox;
-    }
-
-    private GridPane createGrid() {
-        GridPane grid = new GridPane();
-        grid.setPadding(new Insets(10, 10, 10, 10));
-        grid.setHgap(8);
-        grid.setVgap(10);
-
-        return grid;
     }
 
     private Stage createWindow(Stage primaryStage, String windowname, Node node, int prefWidth, int prefHeight) {

@@ -62,8 +62,8 @@ public class FlashcardViewModel {
         availableCards.add(new Flashcard(id, front, back, deck));
     }
 
-    protected void createNewDeck(String deckName) throws SQLException {
-        dao.createDeck(deckName);
+    protected void createNewDeck(String deckName, String deckDescription) throws SQLException {
+        dao.createDeck(deckName, deckDescription);
         deckList.add(deckName);
     }
 
@@ -97,8 +97,8 @@ public class FlashcardViewModel {
         }
     }
 
-    protected void renameDeck(String oldName, String newName) throws SQLException {
-        dao.renameDeck(oldName, newName);
+    protected void editDeck(String oldName, String newName, String newDescription) throws SQLException {
+        dao.editDeck(oldName, newName, newDescription);
         for (Flashcard card : availableCards) {
             if (card.getDeckName().equals(oldName)) {
                 card.deckNameProperty().set(newName);
