@@ -31,9 +31,8 @@ public class FlashcardView {
 
     private final FlashcardViewModel viewModel;
     private List<Flashcard> reviewableCards;
-    private ObservableList<String> deckList;
     private final ObservableMap<Node, String> cardBox = FXCollections.observableHashMap();
-    private Map<String, BorderPane> cardMap;
+    private final Map<String, BorderPane> cardMap = new HashMap<>();
     private int currentCard = 0;
     private File selectedFile = null;
 
@@ -42,8 +41,6 @@ public class FlashcardView {
     }
 
     public VBox initializeMainWindow(Stage primaryStage) {
-        deckList = viewModel.getDeckList();
-        cardMap = new HashMap<>();
         VBox menuBox = new VBox();
 
         VBox vbox = createVBox();
@@ -65,7 +62,7 @@ public class FlashcardView {
 
         cardBox.put(vbox, "Main");
 
-        deckList.addListener((ListChangeListener<String>) change -> {
+        viewModel.getDeckList().addListener((ListChangeListener<String>) change -> {
             while (change.next()) {
                 for (Node box : cardBox.keySet()) {
                     try {
@@ -77,7 +74,7 @@ public class FlashcardView {
             }
         });
 
-        if (!deckList.isEmpty()) refreshList();
+        if (!viewModel.getDeckList().isEmpty()) refreshList();
 
         Button createNew = createButton("Create New", "Create a new Card/Deck", 150, 30);
         createNew.setOnAction(_ -> createNewObjectWindow(primaryStage, vbox));
@@ -119,7 +116,7 @@ public class FlashcardView {
         Text totalCardsText = null;
 
         vbox.getChildren().removeIf(node -> node instanceof BorderPane);
-        for (String deck : deckList) {
+        for (String deck : viewModel.getDeckList()) {
             BorderPane card = new BorderPane();
             card.setStyle("-fx-background-color: #eeeeee; " +
                     "-fx-padding: 5px 20px 5px 20px; " +
@@ -309,8 +306,8 @@ public class FlashcardView {
         cbBox.getChildren().addAll(cardBack, cardBackText);
 
         Label deckListLabel = new Label("Deck");
-        ComboBox<String> deckListMenu = new ComboBox<>(deckList);
-        deckListMenu.setValue(deckList.getLast());
+        ComboBox<String> deckListMenu = new ComboBox<>(viewModel.getDeckList());
+        deckListMenu.setValue(viewModel.getDeckList().getLast());
         Region dlSpacer = new Region();
         dlSpacer.setMinWidth(40);
         dlBox.getChildren().addAll(deckListLabel, dlSpacer, deckListMenu);
@@ -349,7 +346,7 @@ public class FlashcardView {
         ComboBox<String> filterDecks = new ComboBox<>();
         filterDecks.getItems().add("All");
         filterDecks.setValue("All");
-        for (String deck : deckList) {
+        for (String deck : viewModel.getDeckList()) {
             filterDecks.getItems().add(deck);
         }
 
@@ -413,6 +410,20 @@ public class FlashcardView {
             }
         });
 
+        searchField.setOnKeyPressed(keyEvent -> {
+            if (keyEvent.getCode() == KeyCode.ENTER) {
+                List<Flashcard> flashcards = viewModel.getAvailableCards();
+                ObservableList<Flashcard> filteredList = FXCollections.observableArrayList();
+                for (Flashcard flashcard : flashcards) {
+                    if (flashcard.getFront().contains(searchField.getText())) {
+                        filteredList.add(flashcard);
+                    }
+                }
+
+                tableView.setItems(filteredList);
+            }
+        });
+
         vbox.getChildren().addAll(hbox, tableView, closeButton);
 
         Stage window = createWindow(primaryStage, "Card Browser", vbox, 750, 500);
@@ -467,7 +478,7 @@ public class FlashcardView {
         cardBackText.setPrefColumnCount(1);
 
         Label deckListLabel = new Label("Deck");
-        ComboBox<String> deckListMenu = new ComboBox<>(deckList); // Use the deckList from the View
+        ComboBox<String> deckListMenu = new ComboBox<>(viewModel.getDeckList()); // Use the deckList from the View
         deckListMenu.setValue(flashcardToEdit.getDeckName()); // Set current deck
 
         Button acceptButton = createButton("Accept", 75, 25);
@@ -522,7 +533,7 @@ public class FlashcardView {
         Region spacer = createRegion();
         vbox.getChildren().addAll(spacer, createDeck, importDeck, closeButton);
         cardBox.put(vbox, "Deck Management");
-        if (!deckList.isEmpty()) refreshList();
+        if (!viewModel.getDeckList().isEmpty()) refreshList();
 
         Stage window = createWindow(primaryStage, "Manage Decks", vbox, 375, 450);
         closeButton.setOnAction(_ -> window.close());
@@ -580,7 +591,7 @@ public class FlashcardView {
 
                     // Check for Duplicate Deck Name
                     boolean isValidDeck = true;
-                    for (String deck : deckList) {
+                    for (String deck : viewModel.getDeckList()) {
                         if (deckNameText.getText().trim().equalsIgnoreCase(deck)) {
                             isValidDeck = false;
                             break;
@@ -609,14 +620,14 @@ public class FlashcardView {
                         try {
                             viewModel.editDeck(originalDeckName, deckNameText.getText(), deckDescriptionText.getText());
                             int Index = -1;
-                            for (int i = 0; i < deckList.size(); i++) {
-                                if (deckList.get(i).equals(originalDeckName)) {
+                            for (int i = 0; i < viewModel.getDeckList().size(); i++) {
+                                if (viewModel.getDeckList().get(i).equals(originalDeckName)) {
                                     Index = i;
                                     break;
                                 }
                             }
                             if (Index != -1) {
-                                deckList.set(Index, deckNameText.getText());
+                                viewModel.getDeckList().set(Index, deckNameText.getText());
                             }
                             window.close();
                         } catch (SQLException e) {
@@ -822,7 +833,7 @@ public class FlashcardView {
 
     // Refresh the list after edits
     private void refreshList() {
-        deckList.add(deckList.removeLast());
+        viewModel.getDeckList().add(viewModel.getDeckList().removeLast());
     }
 
     protected void updateReviewLabel(List<Flashcard> reviewableCards, Label front, Label back) {
