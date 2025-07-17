@@ -519,22 +519,31 @@ public class FlashcardView {
     }
 
     private void deckManagementWindow(Stage primaryStage) {
-        VBox vbox = createVBox();
-        vbox.setFillWidth(false);
-        Button closeButton = createButton("Close", "Close Window", 200, 30);
+        VBox mainBox = new VBox();
 
-        Button createDeck = createButton("Create New Deck", "Create a New Deck", 200, 30);
+        VBox vbox = createVBox();
+        VBox.setVgrow(vbox, Priority.ALWAYS);
+        vbox.setAlignment(Pos.TOP_CENTER);
+        vbox.setFillWidth(false);
+        cardBox.put(vbox, buildDeckMode.MANAGE_DECK);
+
+        Button closeButton = createButton("Close", "Close Window", 125, 30);
+
+        Button createDeck = createButton("Create New Deck", "Create a New Deck", 125, 30);
         createDeck.setOnAction(_ -> deckWindow(primaryStage, windowMode.CREATE, null));
 
-        Button importDeck = createButton("Import Deck", "Import deck from a CSV/JSON File", 200, 30);
+        Button importDeck = createButton("Import Deck", "Import deck from a CSV/JSON File", 125, 30);
         importDeck.setOnAction(_ -> importWindow(primaryStage));
 
-        Region spacer = createRegion();
-        vbox.getChildren().addAll(spacer, createDeck, importDeck, closeButton);
-        cardBox.put(vbox, buildDeckMode.MANAGE_DECK);
+        HBox bBox = createHBox(10);
+        bBox.setPadding(new Insets(25));
+        bBox.getChildren().addAll(createDeck, importDeck, closeButton);
+
+        mainBox.getChildren().addAll(vbox, bBox);
+
         if (!viewModel.getDeckList().isEmpty()) refreshList();
 
-        Stage window = createWindow(primaryStage, "Manage Decks", vbox, 375, 450);
+        Stage window = createWindow(primaryStage, "Manage Decks", mainBox, 500, 400);
         closeButton.setOnAction(_ -> window.close());
     }
 
@@ -644,6 +653,8 @@ public class FlashcardView {
         Button closeButton = createButton("Close", "Close Window", 200, 30);
 
         Button editDeck = createButton("Edit Deck", "Edit selected Deck", 200, 30);
+        editDeck.setOnAction(_ -> deckWindow(primaryStage, windowMode.EDIT, deckName));
+
         Button deleteDeck = createButton("Delete Deck", "Delete selected Deck", 200, 30);
 
         if (deckName.equals("Default")) {
@@ -654,12 +665,8 @@ public class FlashcardView {
         Button exportDeck = createButton("Export to File", "Export selected Deck as a CSV/JSON File", 200, 30);
         exportDeck.setOnAction(_ -> exportWindow(primaryStage, deckName));
 
-        Region spacer = createRegion();
-        vbox.getChildren().addAll(spacer, editDeck, deleteDeck, exportDeck, closeButton);
-
+        vbox.getChildren().addAll(editDeck, deleteDeck, exportDeck, closeButton);
         Stage window = createWindow(primaryStage, "Manage " + deckName, vbox, 300, 200);
-
-        editDeck.setOnAction(_ -> deckWindow(primaryStage, windowMode.EDIT, deckName));
 
         deleteDeck.setOnAction(_ -> {
             boolean confirmDelete = showAlertDialog(AlertType.CONFIRMATION, "Confirm Deletion",
