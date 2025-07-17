@@ -24,19 +24,19 @@ import java.sql.SQLException;
 import java.util.*;
 
 public class FlashcardView {
-    private enum windowMode {
+    private enum WindowMode {
         CREATE,
         EDIT
     }
 
-    private enum buildDeckMode {
+    private enum BuildDeckMode {
         MAIN,
         MANAGE_DECK
     }
 
     private final FlashcardViewModel viewModel;
     private List<Flashcard> reviewableCards;
-    private final ObservableMap<Node, buildDeckMode> cardBox = FXCollections.observableHashMap();
+    private final ObservableMap<Node, BuildDeckMode> cardBox = FXCollections.observableHashMap();
     private final Map<String, BorderPane> cardMap = new HashMap<>();
     private int currentCard = 0;
     private File selectedFile = null;
@@ -64,7 +64,7 @@ public class FlashcardView {
         VBox.setVgrow(vbox, Priority.ALWAYS);
         vbox.setAlignment(Pos.TOP_CENTER);
         vbox.setFillWidth(false);
-        cardBox.put(vbox, buildDeckMode.MAIN);
+        cardBox.put(vbox, BuildDeckMode.MAIN);
 
         viewModel.getDeckList().addListener((ListChangeListener<String>) change -> {
             while (change.next()) {
@@ -102,10 +102,10 @@ public class FlashcardView {
         VBox vBox = createVBox();
 
         Button createCard = createButton("Create Card", "Create a New Card", 300, 30);
-        createCard.setOnAction(_ -> cardWindow(primaryStage, windowMode.CREATE, null));
+        createCard.setOnAction(_ -> cardWindow(primaryStage, WindowMode.CREATE, null));
 
         Button createDeck = createButton("Create Deck", "Create a New Deck", 300, 30);
-        createDeck.setOnAction(_ -> deckWindow(primaryStage, windowMode.CREATE, null));
+        createDeck.setOnAction(_ -> deckWindow(primaryStage, WindowMode.CREATE, null));
 
         Button closeWindow = createButton("Close", "Close Window", 300, 30);
 
@@ -115,7 +115,7 @@ public class FlashcardView {
         closeWindow.setOnAction(_ -> window.close());
     }
 
-    private void buildDeckCards(VBox vbox, buildDeckMode mode) throws SQLException {
+    private void buildDeckCards(VBox vbox, BuildDeckMode mode) throws SQLException {
         Text totalCardsText = null;
 
         vbox.getChildren().removeIf(node -> node instanceof BorderPane);
@@ -197,9 +197,9 @@ public class FlashcardView {
         }
     }
 
-    private void reviewWindow(Stage primaryStage, String deckname) throws SQLException {
-        reviewableCards = viewModel.getReviewableCardInfo(deckname);
-        BorderPane card = cardMap.get(deckname);
+    private void reviewWindow(Stage primaryStage, String deckName) throws SQLException {
+        reviewableCards = viewModel.getReviewableCardInfo(deckName);
+        BorderPane card = cardMap.get(deckName);
         List<Button> buttonList = new ArrayList<>();
 
         Label Question = new Label("");
@@ -287,7 +287,7 @@ public class FlashcardView {
         }
     }
 
-    private void cardWindow(Stage primaryStage, windowMode mode, Flashcard flashcardToEdit) {
+    private void cardWindow(Stage primaryStage, WindowMode mode, Flashcard flashcardToEdit) {
         VBox vBox = createVBox();
         HBox cfBox = createHBox(10);
         HBox cbBox = createHBox(10);
@@ -323,7 +323,7 @@ public class FlashcardView {
         vBox.getChildren().addAll(cfBox, cbBox, dlBox, spacer, bBox);
 
         String windowTitle;
-        if (mode == windowMode.EDIT) {
+        if (mode == WindowMode.EDIT) {
             windowTitle = "Edit Card";
             cardFrontText.setText(flashcardToEdit.getFront());
             cardBackText.setText(flashcardToEdit.getBack());
@@ -491,7 +491,7 @@ public class FlashcardView {
         VBox vBox = createVBox();
 
         Button editCard = createButton("Edit Card", "Edit selected Card Properties", 300, 30);
-        editCard.setOnAction(_ -> cardWindow(primaryStage, windowMode.EDIT, clickedCard));
+        editCard.setOnAction(_ -> cardWindow(primaryStage, WindowMode.EDIT, clickedCard));
 
         Button deleteCard = createButton("Delete Card", "Delete selected Card", 300, 30);
 
@@ -525,12 +525,12 @@ public class FlashcardView {
         VBox.setVgrow(vbox, Priority.ALWAYS);
         vbox.setAlignment(Pos.TOP_CENTER);
         vbox.setFillWidth(false);
-        cardBox.put(vbox, buildDeckMode.MANAGE_DECK);
+        cardBox.put(vbox, BuildDeckMode.MANAGE_DECK);
 
         Button closeButton = createButton("Close", "Close Window", 125, 30);
 
         Button createDeck = createButton("Create New Deck", "Create a New Deck", 125, 30);
-        createDeck.setOnAction(_ -> deckWindow(primaryStage, windowMode.CREATE, null));
+        createDeck.setOnAction(_ -> deckWindow(primaryStage, WindowMode.CREATE, null));
 
         Button importDeck = createButton("Import Deck", "Import deck from a CSV/JSON File", 125, 30);
         importDeck.setOnAction(_ -> importWindow(primaryStage));
@@ -547,7 +547,7 @@ public class FlashcardView {
         closeButton.setOnAction(_ -> window.close());
     }
 
-    private void deckWindow(Stage primaryStage, windowMode mode, String originalDeckName) {
+    private void deckWindow(Stage primaryStage, WindowMode mode, String originalDeckName) {
         VBox vBox = createVBox();
         HBox nBox = createHBox(10);
         HBox dBox = createHBox(10);
@@ -575,7 +575,7 @@ public class FlashcardView {
         vBox.getChildren().addAll(nBox, dBox, spacer, bBox);
 
         String windowTitle;
-        if (mode == windowMode.EDIT) {
+        if (mode == WindowMode.EDIT) {
             windowTitle = "Edit Deck";
             deckNameText.setText(originalDeckName);
         } else {
@@ -653,7 +653,7 @@ public class FlashcardView {
         Button closeButton = createButton("Close", "Close Window", 200, 30);
 
         Button editDeck = createButton("Edit Deck", "Edit selected Deck", 200, 30);
-        editDeck.setOnAction(_ -> deckWindow(primaryStage, windowMode.EDIT, deckName));
+        editDeck.setOnAction(_ -> deckWindow(primaryStage, WindowMode.EDIT, deckName));
 
         Button deleteDeck = createButton("Delete Deck", "Delete selected Deck", 200, 30);
 
@@ -853,25 +853,25 @@ public class FlashcardView {
         }
     }
 
-    protected void updateReviewableCards(String deckname) {
+    protected void updateReviewableCards(String deckName) {
         BorderPane card = new BorderPane();
         try {
-            String result = viewModel.getTotalReviewableCards(deckname);
-            card.setLeft(new Text(deckname));
+            String result = viewModel.getTotalReviewableCards(deckName);
+            card.setLeft(new Text(deckName));
             card.setRight(new Text(result));
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
     }
 
-    protected void hideButtons(List<Button> buttons) {
-        for (Button button : buttons) {
+    protected void hideButtons(List<Button> buttonList) {
+        for (Button button : buttonList) {
             button.setVisible(false);
         }
     }
 
-    protected void unhideButtons(List<Button> buttons) {
-        for (Button button : buttons) {
+    protected void unhideButtons(List<Button> buttonList) {
+        for (Button button : buttonList) {
             button.setVisible(true);
         }
     }
@@ -910,9 +910,9 @@ public class FlashcardView {
         return button;
     }
 
-    private Button createButton(String displayText, String tooltip, double width, double height) {
+    private Button createButton(String displayText, String toolTip, double width, double height) {
         Button button = new Button(displayText);
-        button.setTooltip(new Tooltip(tooltip));
+        button.setTooltip(new Tooltip(toolTip));
         button.setPrefSize(width, height);
         button.setStyle("-fx-background-color: #eeeeee; " +
                 "-fx-border-color: #B3B3B3; " +
@@ -937,9 +937,9 @@ public class FlashcardView {
         return hBox;
     }
 
-    private Stage createWindow(Stage primaryStage, String windowname, Node node, int prefWidth, int prefHeight) {
+    private Stage createWindow(Stage primaryStage, String windowName, Node node, int prefWidth, int prefHeight) {
         Stage window = new Stage();
-        window.setTitle(windowname);
+        window.setTitle(windowName);
         window.initModality(Modality.APPLICATION_MODAL);
         window.initOwner(primaryStage);
 
@@ -953,9 +953,9 @@ public class FlashcardView {
         return window;
     }
 
-    private Stage createWindow(Stage primaryStage, String windowname, Node node) {
+    private Stage createWindow(Stage primaryStage, String windowName, Node node) {
         Stage window = new Stage();
-        window.setTitle(windowname);
+        window.setTitle(windowName);
         window.initModality(Modality.APPLICATION_MODAL);
         window.initOwner(primaryStage);
 

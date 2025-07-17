@@ -83,10 +83,10 @@ public class FlashcardViewModel {
         dao.updateReviewableStatus(cardId);
     }
 
-    protected void editCard(String front, String back, String deck, String cardid) throws SQLException {
-        dao.editCard(front, back, deck, cardid);
+    protected void editCard(String front, String back, String deck, String cardId) throws SQLException {
+        dao.editCard(front, back, deck, cardId);
         for (Flashcard card : availableCards) {
-            if (card.getCardID().equals(cardid)) {
+            if (card.getCardID().equals(cardId)) {
                 // By calling set() on the StringProperty, the TableView (listening to this property)
                 // will automatically update the cell.
                 card.frontProperty().set(front);
@@ -111,25 +111,25 @@ public class FlashcardViewModel {
         availableCards.removeIf(card -> card.getCardID().equals(cardId));
     }
 
-    protected void deleteDeck(String deckname) throws SQLException {
-        dao.deleteDeck(deckname);
-        deckList.remove(deckname);
+    protected void deleteDeck(String deckName) throws SQLException {
+        dao.deleteDeck(deckName);
+        deckList.remove(deckName);
     }
 
-    protected List<Flashcard> getReviewableCardInfo(String deckname) throws SQLException {
-        return dao.getReviewableCardInfo(deckname);
+    protected List<Flashcard> getReviewableCardInfo(String deckName) throws SQLException {
+        return dao.getReviewableCardInfo(deckName);
     }
 
-    protected void exportToCSV(String deck, File file) throws SQLException {
-        dao.exportToCSV(deck, file);
+    protected void exportToCSV(String deckName, File file) throws SQLException {
+        dao.exportToCSV(deckName, file);
     }
 
     protected void importFromCSV(File file) throws SQLException {
         deckList.addFirst(dao.importFromCSV(file));
     }
 
-    protected void exportToJSON(String deck, File file) throws SQLException {
-        dao.exportToJSON(deck, file);
+    protected void exportToJSON(String deckName, File file) throws SQLException {
+        dao.exportToJSON(deckName, file);
     }
 
     protected void importFromJSON(File file) throws SQLException {
