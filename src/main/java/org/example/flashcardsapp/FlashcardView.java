@@ -24,14 +24,19 @@ import java.sql.SQLException;
 import java.util.*;
 
 public class FlashcardView {
-    private enum DeckWindowMode {
+    private enum windowMode {
         CREATE,
         EDIT
     }
 
+    private enum buildDeckMode {
+        MAIN,
+        MANAGE_DECK
+    }
+
     private final FlashcardViewModel viewModel;
     private List<Flashcard> reviewableCards;
-    private final ObservableMap<Node, String> cardBox = FXCollections.observableHashMap();
+    private final ObservableMap<Node, buildDeckMode> cardBox = FXCollections.observableHashMap();
     private final Map<String, BorderPane> cardMap = new HashMap<>();
     private int currentCard = 0;
     private File selectedFile = null;
@@ -60,7 +65,7 @@ public class FlashcardView {
         file.getItems().addAll(create, new SeparatorMenuItem(), exit);
         MenuBar mainMenu = new MenuBar(file);
 
-        cardBox.put(vbox, "Main");
+        cardBox.put(vbox, buildDeckMode.MAIN);
 
         viewModel.getDeckList().addListener((ListChangeListener<String>) change -> {
             while (change.next()) {
@@ -102,7 +107,7 @@ public class FlashcardView {
         createCard.setOnAction(_ -> createNewCardWindow(mainBox));
 
         Button createDeck = createButton("Create Deck", "Create a New Deck", 300, 30);
-        createDeck.setOnAction(_ -> deckWindow(primaryStage, DeckWindowMode.CREATE, null));
+        createDeck.setOnAction(_ -> deckWindow(primaryStage, windowMode.CREATE, null));
 
         Button closeWindow = createButton("Close", "Close Window", 300, 30);
 
@@ -112,7 +117,7 @@ public class FlashcardView {
         closeWindow.setOnAction(_ -> window.close());
     }
 
-    private void buildDeckCards(VBox vbox, String context) throws SQLException {
+    private void buildDeckCards(VBox vbox, buildDeckMode mode) throws SQLException {
         Text totalCardsText = null;
 
         vbox.getChildren().removeIf(node -> node instanceof BorderPane);
@@ -155,8 +160,8 @@ public class FlashcardView {
                 viewModel.updateReviewStatus(availableCard.getCardID());
             }
 
-            switch (context) {
-                case "Main":
+            switch (mode) {
+                case MAIN:
                     totalCardsText = new Text(String.valueOf(viewModel.getTotalReviewableCards(deck)));
                     card.setOnMouseClicked(_ -> {
                         try {
@@ -166,7 +171,7 @@ public class FlashcardView {
                         }
                     });
                     break;
-                case "Deck Management":
+                case MANAGE_DECK:
                     totalCardsText = new Text(String.valueOf(viewModel.getTotalCardsByDeck(deck)));
                     card.setOnMouseClicked(_ -> selectedDeckManagementWindow((Stage) vbox.getScene().getWindow(), deck));
                     break;
@@ -547,21 +552,21 @@ public class FlashcardView {
         Button closeButton = createButton("Close", "Close Window", 200, 30);
 
         Button createDeck = createButton("Create New Deck", "Create a New Deck", 200, 30);
-        createDeck.setOnAction(_ -> deckWindow(primaryStage, DeckWindowMode.CREATE, null));
+        createDeck.setOnAction(_ -> deckWindow(primaryStage, windowMode.CREATE, null));
 
         Button importDeck = createButton("Import Deck", "Import deck from a CSV/JSON File", 200, 30);
         importDeck.setOnAction(_ -> importWindow(primaryStage));
 
         Region spacer = createRegion();
         vbox.getChildren().addAll(spacer, createDeck, importDeck, closeButton);
-        cardBox.put(vbox, "Deck Management");
+        cardBox.put(vbox, buildDeckMode.MANAGE_DECK);
         if (!viewModel.getDeckList().isEmpty()) refreshList();
 
         Stage window = createWindow(primaryStage, "Manage Decks", vbox, 375, 450);
         closeButton.setOnAction(_ -> window.close());
     }
 
-    private void deckWindow(Stage primaryStage, DeckWindowMode mode, String originalDeckName) {
+    private void deckWindow(Stage primaryStage, windowMode mode, String originalDeckName) {
         VBox vBox = createVBox();
         HBox nBox = createHBox(10);
         HBox dBox = createHBox(10);
@@ -589,7 +594,7 @@ public class FlashcardView {
         vBox.getChildren().addAll(nBox, dBox, spacer, bBox);
 
         String windowTitle;
-        if (mode == DeckWindowMode.EDIT) {
+        if (mode == windowMode.EDIT) {
             windowTitle = "Edit Deck";
             deckNameText.setText(originalDeckName);
         } else {
@@ -682,7 +687,7 @@ public class FlashcardView {
 
         Stage window = createWindow(primaryStage, "Manage " + deckName, vbox, 300, 200);
 
-        editDeck.setOnAction(_ -> deckWindow(primaryStage, DeckWindowMode.EDIT, deckName));
+        editDeck.setOnAction(_ -> deckWindow(primaryStage, windowMode.EDIT, deckName));
 
         deleteDeck.setOnAction(_ -> {
             boolean confirmDelete = showAlertDialog(AlertType.CONFIRMATION, "Confirm Deletion",
