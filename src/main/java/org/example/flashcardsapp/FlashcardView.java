@@ -353,10 +353,13 @@ public class FlashcardView {
         TextField searchField = new TextField();
         searchField.prefWidth(500);
         searchField.setPromptText("Type here and press Enter to search.");
-        HBox.setHgrow(searchField, Priority.ALWAYS);
-        HBox hbox = new HBox(20, filterDecks, searchField);
 
-        Button closeButton = createButton("Close", "Close Window", 125, 35);
+        CheckBox caseSensitiveCheck = new CheckBox("Case-Sensitive");
+        caseSensitiveCheck.setTooltip(new Tooltip("Choose whether search should be case-sensitive"));
+
+        HBox.setHgrow(searchField, Priority.ALWAYS);
+        HBox fBox = createHBox(10);
+        fBox.getChildren().addAll(filterDecks, searchField, caseSensitiveCheck);
 
         TableView<Flashcard> tableView = new TableView<>();
         tableView.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
@@ -415,8 +418,15 @@ public class FlashcardView {
                 List<Flashcard> flashcards = viewModel.getAvailableCards();
                 ObservableList<Flashcard> filteredList = FXCollections.observableArrayList();
                 for (Flashcard flashcard : flashcards) {
-                    if (flashcard.getFront().contains(searchField.getText())) {
-                        filteredList.add(flashcard);
+                    if(caseSensitiveCheck.isSelected()) {
+                        if (flashcard.getFront().contains(searchField.getText())) {
+                            filteredList.add(flashcard);
+                        }
+                    } else {
+                        String front = flashcard.getFront().toLowerCase();
+                        if (front.contains(searchField.getText().toLowerCase())) {
+                            filteredList.add(flashcard);
+                        }
                     }
                 }
 
@@ -424,7 +434,19 @@ public class FlashcardView {
             }
         });
 
-        vbox.getChildren().addAll(hbox, tableView, closeButton);
+        Button clearFilterButton = createButton("Clear All Filters", "Clears all applied filters to the Card Browser",150, 35);
+        Button closeButton = createButton("Close", "Close Window", 125, 35);
+
+        HBox cBox = createHBox(30);
+        cBox.getChildren().addAll(clearFilterButton, closeButton);
+
+        clearFilterButton.setOnAction(_ -> {
+            searchField.setText(null);
+            filterDecks.setValue("All");
+            tableView.setItems(viewModel.getAvailableCards());
+        });
+
+        vbox.getChildren().addAll(fBox, tableView, cBox);
 
         Stage window = createWindow(primaryStage, "Card Browser", vbox, 750, 500);
         closeButton.setOnAction(_ -> window.close());
