@@ -18,6 +18,12 @@ public class FlashcardDAO {
 
     public FlashcardDAO(Connection conn) {
         this.jdbcconn = conn;
+        initializeDatabase();
+        try {
+            createDefaultDeck();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     private void closePrepStmt(PreparedStatement stmt) throws SQLException {
@@ -25,9 +31,93 @@ public class FlashcardDAO {
             stmt.close();
     }
 
+    private void initializeDatabase() {
+        String createCardsTable = """
+                CREATE TABLE IF NOT EXISTS Cards (
+                        CardID TEXT PRIMARY KEY,
+                        Front TEXT NOT NULL,
+                        Back TEXT NOT NULL,
+                        IsReviewable INTEGER DEFAULT NULL,
+                        CreationDate TEXT DEFAULT CURRENT_TIMESTAMP,
+                        LastUpdateDate TEXT DEFAULT CURRENT_TIMESTAMP,
+                        UpdatedBy TEXT DEFAULT 'User',
+                        DeletionDate TEXT DEFAULT NULL,
+                        DeletedBy TEXT DEFAULT NULL
+                )""";
+        String createDecksTable = """
+                CREATE TABLE IF NOT EXISTS Decks (
+                        DeckID TEXT PRIMARY KEY,
+                        DeckName TEXT NOT NULL,
+                        Description TEXT,
+                        CreationDate TEXT DEFAULT CURRENT_TIMESTAMP,
+                        LastUpdateDate TEXT DEFAULT CURRENT_TIMESTAMP,
+                        UpdatedBy TEXT DEFAULT 'User',
+                        DeletionDate TEXT DEFAULT NULL,
+                        DeletedBy TEXT DEFAULT NULL
+                )""";
+        String createCardDeckTable = """
+                CREATE TABLE IF NOT EXISTS DeckCards (
+                        DeckID TEXT NOT NULL,
+                        CardID TEXT NOT NULL,
+                        PRIMARY KEY (DeckID, CardID),
+                    FOREIGN KEY (DeckID) REFERENCES Decks(DeckID) ON DELETE CASCADE,
+                    FOREIGN KEY (CardID) REFERENCES Cards(CardID) ON DELETE CASCADE
+                )""";
+        String createCardDetailsTable = """
+                CREATE TABLE IF NOT EXISTS CardDetails (
+                        CardID TEXT PRIMARY KEY,
+                        Repetitions INTEGER DEFAULT 0,
+                        ReviewInterval INTEGER DEFAULT 1,
+                        LastReviewDate TEXT DEFAULT CURRENT_TIMESTAMP,
+                        NextReviewDate TEXT DEFAULT CURRENT_TIMESTAMP,
+                        LastUpdateDate TEXT DEFAULT CURRENT_TIMESTAMP,
+                        UpdatedBy TEXT DEFAULT 'User',
+                        DeletionDate TEXT DEFAULT NULL,
+                        DeletedBy TEXT DEFAULT NULL,
+                        FOREIGN KEY (CardID) REFERENCES Cards(CardID) ON DELETE CASCADE
+                )""";
+
+        try (Statement stmt = jdbcconn.createStatement()) {
+            stmt.executeUpdate(createCardsTable);
+            stmt.executeUpdate(createDecksTable);
+            stmt.executeUpdate(createCardDeckTable);
+            stmt.executeUpdate(createCardDetailsTable);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    protected void createDefaultDeck() throws SQLException {
+        if(!getDeckID("Default").isEmpty()) return;
+        String insertSQL = "INSERT INTO Decks(DeckID, DeckName) VALUES (?, 'Default')";
+        PreparedStatement jdbcprepstmt = null;
+
+        try {
+            String id = "DK" + UUID.randomUUID().toString().replace("-", "");
+
+            jdbcprepstmt = jdbcconn.prepareStatement(insertSQL);
+            jdbcprepstmt.setString(1, id);
+
+            jdbcprepstmt.executeUpdate();
+            jdbcconn.commit();
+        } catch (Exception e) {
+            try {
+                jdbcconn.rollback();
+            } catch (SQLException ex) {
+                throw new RuntimeException(ex);
+            }
+        } finally {
+            try {
+                closePrepStmt(jdbcprepstmt);
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        }
+    }
+
     protected void createCard(String cardId, String front, String back, String deckName) throws SQLException {
-        String createCardsSQL = "INSERT IGNORE INTO Cards(CardID, Front, Back, IsReviewable) VALUES (?, ?, ?, 1)";
-        String createCardDetailsSQL = "INSERT IGNORE INTO CardDetails(CardID) VALUES (?)";
+        String createCardsSQL = "INSERT OR IGNORE INTO Cards(CardID, Front, Back, IsReviewable) VALUES (?, ?, ?, 1)";
+        String createCardDetailsSQL = "INSERT OR IGNORE INTO CardDetails(CardID) VALUES (?)";
         PreparedStatement jdbcprepstmt = null;
 
         try {
@@ -55,7 +145,7 @@ public class FlashcardDAO {
     }
 
     protected void createDeck(String deckName, String deckDescription) throws SQLException {
-        String createDecksSQL = "INSERT IGNORE INTO Decks(DeckID, DeckName, Description) VALUES (?, ?, ?)";
+        String createDecksSQL = "INSERT OR IGNORE INTO Decks(DeckID, DeckName, Description) VALUES (?, ?, ?)";
         PreparedStatement jdbcprepstmt = null;
 
         try {
@@ -77,7 +167,7 @@ public class FlashcardDAO {
     }
 
     protected void createDeckCardEntry(String cardId, String deckId) throws SQLException {
-        String createDeckCardsSQL = "INSERT IGNORE INTO DeckCards VALUES (?, ?)";
+        String createDeckCardsSQL = "INSERT OR IGNORE INTO DeckCards VALUES (?, ?)";
         PreparedStatement jdbcprepstmt = null;
 
         try {
