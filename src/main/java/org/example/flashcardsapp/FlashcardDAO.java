@@ -18,12 +18,6 @@ public class FlashcardDAO {
 
     public FlashcardDAO(Connection conn) {
         this.jdbcconn = conn;
-        initializeDatabase();
-        try {
-            createDefaultDeck();
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
-        }
     }
 
     private void closePrepStmt(PreparedStatement stmt) throws SQLException {
@@ -31,81 +25,13 @@ public class FlashcardDAO {
             stmt.close();
     }
 
-    private void initializeDatabase() {
-        String createCardsTable = "CREATE TABLE IF NOT EXISTS Cards (\n" +
-                "        CardID TEXT PRIMARY KEY,\n" +
-                "        Front TEXT NOT NULL,\n" +
-                "        Back TEXT NOT NULL,\n" +
-                "        IsReviewable INTEGER DEFAULT NULL,\n" +
-                "        CreationDate TEXT DEFAULT CURRENT_TIMESTAMP\n" +
-                ")";
-        String createDecksTable = "CREATE TABLE IF NOT EXISTS Decks (\n" +
-                "            DeckID TEXT PRIMARY KEY,\n" +
-                "            DeckName TEXT NOT NULL,\n" +
-                "            Description TEXT,\n" +
-                "            CreationDate TEXT DEFAULT CURRENT_TIMESTAMP\n" +
-                "    )";
-        String createCardDeckTable = "CREATE TABLE IF NOT EXISTS DeckCards (\n" +
-                "            DeckID TEXT NOT NULL,\n" +
-                "            CardID TEXT NOT NULL,\n" +
-                "            PRIMARY KEY (DeckID, CardID),\n" +
-                "    FOREIGN KEY (DeckID) REFERENCES Decks(DeckID) ON DELETE CASCADE,\n" +
-                "    FOREIGN KEY (CardID) REFERENCES Cards(CardID) ON DELETE CASCADE\n" +
-                ")";
-        String createCardDetailsTable = "CREATE TABLE IF NOT EXISTS CardDetails (\n" +
-                "        CardID TEXT PRIMARY KEY,\n" +
-                "        Repetitions INTEGER DEFAULT 0,\n" +
-                "        LastReviewDate TEXT DEFAULT CURRENT_TIMESTAMP,\n" +
-                "        NextReviewDate TEXT DEFAULT CURRENT_TIMESTAMP,\n" +
-                "        ReviewInterval INTEGER DEFAULT 1,\n" +
-                "        FOREIGN KEY (CardID) REFERENCES Cards(CardID) ON DELETE CASCADE\n" +
-                ")";
-
-        try (Statement stmt = jdbcconn.createStatement()) {
-            stmt.executeUpdate(createCardsTable);
-            stmt.executeUpdate(createDecksTable);
-            stmt.executeUpdate(createCardDeckTable);
-            stmt.executeUpdate(createCardDetailsTable);
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-    }
-
-    protected void createDefaultDeck() throws SQLException {
-        if(!getDeckID("Default").isEmpty()) return;
-        String insertSQL = "INSERT INTO Decks(DeckID, DeckName) VALUES (?, 'Default')";
-        PreparedStatement jdbcprepstmt = null;
-
-        try {
-            String id = "DK" + UUID.randomUUID().toString().replace("-", "");
-
-            jdbcprepstmt = jdbcconn.prepareStatement(insertSQL);
-            jdbcprepstmt.setString(1, id);
-
-            jdbcprepstmt.executeUpdate();
-            jdbcconn.commit();
-        } catch (Exception e) {
-            try {
-                jdbcconn.rollback();
-            } catch (SQLException ex) {
-                throw new RuntimeException(ex);
-            }
-        } finally {
-            try {
-                closePrepStmt(jdbcprepstmt);
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
-        }
-    }
-
     protected void createCard(String cardId, String front, String back, String deckName) throws SQLException {
-        String insertSQL = "INSERT OR IGNORE INTO Cards(CardID, Front, Back, IsReviewable) VALUES (?, ?, ?, 1)";
-        String insertdetailsSQL = "INSERT OR IGNORE INTO CardDetails(CardID) VALUES (?)";
+        String createCardsSQL = "INSERT IGNORE INTO Cards(CardID, Front, Back, IsReviewable) VALUES (?, ?, ?, 1)";
+        String createCardDetailsSQL = "INSERT IGNORE INTO CardDetails(CardID) VALUES (?)";
         PreparedStatement jdbcprepstmt = null;
 
         try {
-            jdbcprepstmt = jdbcconn.prepareStatement(insertSQL);
+            jdbcprepstmt = jdbcconn.prepareStatement(createCardsSQL);
             jdbcprepstmt.setString(1, cardId);
             jdbcprepstmt.setString(2, front);
             jdbcprepstmt.setString(3, back);
@@ -113,7 +39,7 @@ public class FlashcardDAO {
             jdbcprepstmt.executeUpdate();
             jdbcconn.commit();
 
-            jdbcprepstmt = jdbcconn.prepareStatement(insertdetailsSQL);
+            jdbcprepstmt = jdbcconn.prepareStatement(createCardDetailsSQL);
             jdbcprepstmt.setString(1, cardId);
 
             jdbcprepstmt.executeUpdate();
@@ -128,16 +54,17 @@ public class FlashcardDAO {
         createDeckCardEntry(cardId, getDeckID(deckName));
     }
 
-    protected void createDeck(String name) throws SQLException {
-        String insertSQL = "INSERT OR IGNORE INTO Decks(DeckID, DeckName) VALUES (?, ?)";
+    protected void createDeck(String deckName, String deckDescription) throws SQLException {
+        String createDecksSQL = "INSERT IGNORE INTO Decks(DeckID, DeckName, Description) VALUES (?, ?, ?)";
         PreparedStatement jdbcprepstmt = null;
 
         try {
             String id = "DK" + UUID.randomUUID().toString().replace("-", "");
 
-            jdbcprepstmt = jdbcconn.prepareStatement(insertSQL);
+            jdbcprepstmt = jdbcconn.prepareStatement(createDecksSQL);
             jdbcprepstmt.setString(1, id);
-            jdbcprepstmt.setString(2, name);
+            jdbcprepstmt.setString(2, deckName);
+            jdbcprepstmt.setString(3, deckDescription);
 
             jdbcprepstmt.executeUpdate();
             jdbcconn.commit();
@@ -150,11 +77,11 @@ public class FlashcardDAO {
     }
 
     protected void createDeckCardEntry(String cardId, String deckId) throws SQLException {
-        String insertSQL = "INSERT INTO DeckCards VALUES (?, ?)";
+        String createDeckCardsSQL = "INSERT IGNORE INTO DeckCards VALUES (?, ?)";
         PreparedStatement jdbcprepstmt = null;
 
         try {
-            jdbcprepstmt = jdbcconn.prepareStatement(insertSQL);
+            jdbcprepstmt = jdbcconn.prepareStatement(createDeckCardsSQL);
             jdbcprepstmt.setString(1, deckId);
             jdbcprepstmt.setString(2, cardId);
 
@@ -168,14 +95,14 @@ public class FlashcardDAO {
         }
     }
 
-    protected String getDeckID(String deckname) throws SQLException {
-        String insertSQL = "Select DeckID from Decks where DeckName = ?";
+    protected String getDeckID(String deckName) throws SQLException {
+        String readDecksSQL = "Select DeckID from Decks where DeckName = ?";
         PreparedStatement jdbcprepstmt = null;
         String deckID = "";
 
         try {
-            jdbcprepstmt = jdbcconn.prepareStatement(insertSQL);
-            jdbcprepstmt.setString(1, deckname);
+            jdbcprepstmt = jdbcconn.prepareStatement(readDecksSQL);
+            jdbcprepstmt.setString(1, deckName);
 
             ResultSet jdbcrs = jdbcprepstmt.executeQuery();
             while (jdbcrs.next()) {
@@ -187,8 +114,8 @@ public class FlashcardDAO {
         return deckID;
     }
 
-    protected List<Flashcard> getReviewableCardInfo(String deckname) throws SQLException {
-        String reviewableSQL = "SELECT c.CardID, c.Front, c.Back, cd.ReviewInterval, cd.Repetitions " +
+    protected List<Flashcard> getReviewableCardInfo(String deckName) throws SQLException {
+        String readCardsCardDetailsSQL = "SELECT c.CardID, c.Front, c.Back, cd.ReviewInterval, cd.Repetitions " +
                 "FROM Cards c " +
                 "JOIN CardDetails cd ON c.CardID = cd.CardID " +
                 "JOIN DeckCards dc ON c.CardID = dc.CardID " +
@@ -198,8 +125,8 @@ public class FlashcardDAO {
         List<Flashcard> card = new ArrayList<>(List.of());
 
         try {
-            jdbcprepstmt = jdbcconn.prepareStatement(reviewableSQL);
-            jdbcprepstmt.setString(1, deckname);
+            jdbcprepstmt = jdbcconn.prepareStatement(readCardsCardDetailsSQL);
+            jdbcprepstmt.setString(1, deckName);
 
             ResultSet jdbcrs = jdbcprepstmt.executeQuery();
             while (jdbcrs.next()) {
@@ -218,15 +145,15 @@ public class FlashcardDAO {
     }
 
     protected String getTotalCardsByDeck(String deckName) throws SQLException {
-        String reviewableSQL = "Select Count(c.CardID) as TotalReviewable from Cards c " +
+        String readCardsSQL = "Select Count(c.CardID) as TotalReviewable from Cards c " +
                 "Join DeckCards dc On c.CardID = dc.CardID " +
-                "where dc.DeckID = ( " +
+                "where c.DeletionDate is null AND dc.DeckID = ( " +
                 "Select d.DeckID from Decks d where d.DeckName = ? )";
         PreparedStatement jdbcprepstmt = null;
         String result = "0";
 
         try {
-            jdbcprepstmt = jdbcconn.prepareStatement(reviewableSQL);
+            jdbcprepstmt = jdbcconn.prepareStatement(readCardsSQL);
             jdbcprepstmt.setString(1, deckName);
 
             ResultSet jdbcrs = jdbcprepstmt.executeQuery();
@@ -239,18 +166,18 @@ public class FlashcardDAO {
         return result;
     }
 
-    protected String getTotalReviewableCards(String deckname) throws SQLException {
-        String reviewableSQL = "Select Count(c.CardID) as TotalReviewable from Cards c " +
+    protected String getTotalReviewableCards(String deckName) throws SQLException {
+        String readCardsSQL = "Select Count(c.CardID) as TotalReviewable from Cards c " +
                 "Join DeckCards dc On c.CardID = dc.CardID " +
-                "where dc.DeckID = ( " +
+                "where c.DeletionDate is null AND dc.DeckID = ( " +
                 "Select d.DeckID from Decks d where d.DeckName = ? ) " +
                 "And c.IsReviewable = 1 ";
         PreparedStatement jdbcprepstmt = null;
         String result = "0";
 
         try {
-            jdbcprepstmt = jdbcconn.prepareStatement(reviewableSQL);
-            jdbcprepstmt.setString(1, deckname);
+            jdbcprepstmt = jdbcconn.prepareStatement(readCardsSQL);
+            jdbcprepstmt.setString(1, deckName);
 
             ResultSet jdbcrs = jdbcprepstmt.executeQuery();
             if (jdbcrs.next()) {
@@ -264,24 +191,25 @@ public class FlashcardDAO {
 
     protected List<Flashcard> getCardsByDeck(String deckName) throws SQLException {
         List<Flashcard> card = new ArrayList<>(List.of());
-        String getCards = "";
+        String readCardsDecksSQL;
 
         if (Objects.equals(deckName, "All") || Objects.equals(deckName, "all")) {
-            getCards = "SELECT c.CardID, c.Front, c.Back, d.DeckName " +
-                    "FROM Cards c " +
-                    "JOIN DeckCards dc ON c.CardID = dc.CardID " +
-                    "JOIN Decks d ON dc.DeckID = d.DeckID ";
-        } else {
-            getCards = "SELECT c.CardID, c.Front, c.Back, d.DeckName " +
+            readCardsDecksSQL = "SELECT c.CardID, c.Front, c.Back, d.DeckName " +
                     "FROM Cards c " +
                     "JOIN DeckCards dc ON c.CardID = dc.CardID " +
                     "JOIN Decks d ON dc.DeckID = d.DeckID " +
-                    "WHERE d.DeckID = " + "'" + getDeckID(deckName) + "'";
+                    "WHERE c.DeletionDate is null";
+        } else {
+            readCardsDecksSQL = "SELECT c.CardID, c.Front, c.Back, d.DeckName " +
+                    "FROM Cards c " +
+                    "JOIN DeckCards dc ON c.CardID = dc.CardID " +
+                    "JOIN Decks d ON dc.DeckID = d.DeckID " +
+                    "WHERE c.DeletionDate is null AND d.DeckID = " + "'" + getDeckID(deckName) + "'";
         }
 
         try {
             Statement stmt = jdbcconn.createStatement();
-            ResultSet jdbcrs = stmt.executeQuery(getCards);
+            ResultSet jdbcrs = stmt.executeQuery(readCardsDecksSQL);
 
             while (jdbcrs.next()) {
                 card.add(new Flashcard(jdbcrs.getString("CardID"), jdbcrs.getString("Front"), jdbcrs.getString("Back"), jdbcrs.getString("DeckName")));
@@ -298,7 +226,7 @@ public class FlashcardDAO {
 
         try {
             Statement stmt = jdbcconn.createStatement();
-            ResultSet jdbcrs = stmt.executeQuery("select * from Decks");
+            ResultSet jdbcrs = stmt.executeQuery("select * from Decks where DeletionDate is null");
 
             while (jdbcrs.next()) {
                 card.add(jdbcrs.getString("DeckName"));
@@ -311,15 +239,26 @@ public class FlashcardDAO {
     }
 
     protected void setReviewableCards(String cardId, LocalDateTime nextReviewDate, int reviewInterval, int repetitions) throws SQLException {
-        String updateSQL = "Update CardDetails set NextReviewDate = ?, ReviewInterval = ?, Repetitions = ? where CardID = ?";
+        String updateCardDetailsSQL = "Update CardDetails set NextReviewDate = ?, ReviewInterval = ?, Repetitions = ?, LastUpdateDate = ? where CardID = ?";
+        String updateCardsSQL = "Update Cards set LastUpdateDate = ? where CardID = ?";
         PreparedStatement jdbcprepstmt = null;
 
         try {
-            jdbcprepstmt = jdbcconn.prepareStatement(updateSQL);
+            Timestamp updateTime = Timestamp.valueOf(LocalDateTime.now());
+
+            jdbcprepstmt = jdbcconn.prepareStatement(updateCardDetailsSQL);
             jdbcprepstmt.setString(1, nextReviewDate.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
             jdbcprepstmt.setInt(2, reviewInterval);
             jdbcprepstmt.setInt(3, repetitions);
-            jdbcprepstmt.setString(4, cardId);
+            jdbcprepstmt.setTimestamp(4, updateTime);
+            jdbcprepstmt.setString(5, cardId);
+
+            jdbcprepstmt.executeUpdate();
+            jdbcconn.commit();
+
+            jdbcprepstmt = jdbcconn.prepareStatement(updateCardsSQL);
+            jdbcprepstmt.setTimestamp(1, updateTime);
+            jdbcprepstmt.setString(2, cardId);
 
             jdbcprepstmt.executeUpdate();
             jdbcconn.commit();
@@ -337,8 +276,8 @@ public class FlashcardDAO {
 
         try {
             // Step 2: Check if NextReviewDate has passed
-            String checkSQL = "SELECT NextReviewDate FROM CardDetails WHERE CardID = ?";
-            checkStmt = jdbcconn.prepareStatement(checkSQL);
+            String getCardDetailsSQL = "Select NextReviewDate from CardDetails where CardID = ?";
+            checkStmt = jdbcconn.prepareStatement(getCardDetailsSQL);
             checkStmt.setString(1, cardId);
             ResultSet rs = checkStmt.executeQuery();
 
@@ -347,8 +286,8 @@ public class FlashcardDAO {
                 boolean isReviewable = LocalDateTime.now().isAfter(storedNextReviewDate);
 
                 // Step 3: Update IsReviewable if necessary
-                String updateReviewableSQL = "UPDATE Cards SET IsReviewable = ? WHERE CardID = ?";
-                updateReviewableStmt = jdbcconn.prepareStatement(updateReviewableSQL);
+                String updateCardsSQL = "UPDATE Cards SET IsReviewable = ? WHERE CardID = ?";
+                updateReviewableStmt = jdbcconn.prepareStatement(updateCardsSQL);
                 updateReviewableStmt.setBoolean(1, isReviewable);
                 updateReviewableStmt.setString(2, cardId);
                 updateReviewableStmt.executeUpdate();
@@ -364,24 +303,35 @@ public class FlashcardDAO {
         }
     }
 
-    protected void editCard(String front, String back, String deck, String cardid)
+    protected void editCard(String front, String back, String deck, String cardId)
             throws SQLException {
-        String updateSQL = "Update Cards set Front = ?, Back = ? where CardID = ?";
-        String updateDeck = "Update DeckCards set DeckID = ? where CardID = ?";
+        String updateCardsSQL = "Update Cards set Front = ?, Back = ?, LastUpdateDate = ? where CardID = ?";
+        String updateCardDetailsSQL = "Update CardDetails set LastUpdateDate = ? where CardID = ?";
+        String updateDecksSQL = "Update DeckCards set DeckID = ? where CardID = ?";
         PreparedStatement jdbcprepstmt = null;
 
         try {
-            jdbcprepstmt = jdbcconn.prepareStatement(updateSQL);
+            Timestamp updateTime = Timestamp.valueOf(LocalDateTime.now());
+
+            jdbcprepstmt = jdbcconn.prepareStatement(updateCardsSQL);
             jdbcprepstmt.setString(1, front);
             jdbcprepstmt.setString(2, back);
-            jdbcprepstmt.setString(3, cardid);
+            jdbcprepstmt.setTimestamp(3, updateTime);
+            jdbcprepstmt.setString(4, cardId);
 
             jdbcprepstmt.executeUpdate();
             jdbcconn.commit();
 
-            jdbcprepstmt = jdbcconn.prepareStatement(updateDeck);
+            jdbcprepstmt = jdbcconn.prepareStatement(updateCardDetailsSQL);
+            jdbcprepstmt.setTimestamp(1, updateTime);
+            jdbcprepstmt.setString(2, cardId);
+
+            jdbcprepstmt.executeUpdate();
+            jdbcconn.commit();
+
+            jdbcprepstmt = jdbcconn.prepareStatement(updateDecksSQL);
             jdbcprepstmt.setString(1, getDeckID(deck));
-            jdbcprepstmt.setString(2, cardid);
+            jdbcprepstmt.setString(2, cardId);
 
             jdbcprepstmt.executeUpdate();
             jdbcconn.commit();
@@ -393,15 +343,17 @@ public class FlashcardDAO {
         }
     }
 
-    protected void renameDeck(String oldName, String newName)
+    protected void editDeck(String oldName, String newName, String newDescription)
             throws SQLException {
-        String updateSQL = "Update Decks set DeckName = ? where DeckID = ?";
+        String updateDecksSQL = "Update Decks set DeckName = ?, Description = ?, LastUpdateDate = ? where DeckID = ?";
         PreparedStatement jdbcprepstmt = null;
 
         try {
-            jdbcprepstmt = jdbcconn.prepareStatement(updateSQL);
+            jdbcprepstmt = jdbcconn.prepareStatement(updateDecksSQL);
             jdbcprepstmt.setString(1, newName);
-            jdbcprepstmt.setString(2, getDeckID(oldName));
+            jdbcprepstmt.setString(2, newDescription);
+            jdbcprepstmt.setTimestamp(3, Timestamp.valueOf(LocalDateTime.now()));
+            jdbcprepstmt.setString(4, getDeckID(oldName));
 
             jdbcprepstmt.executeUpdate();
             jdbcconn.commit();
@@ -413,14 +365,25 @@ public class FlashcardDAO {
         }
     }
 
-    protected void deleteCard(String cardid)
+    protected void deleteCard(String cardId)
             throws SQLException {
-        String deleteSQL = "Delete from Cards where CardID = ?";
+        String deleteCardsSQL = "Update Cards set DeletionDate = ?, DeletedBy = ? where CardID = ?";
+        String deleteCardDetailsSQL = "Update CardDetails set DeletionDate = ?, DeletedBy = ? where CardID = ?";
         PreparedStatement jdbcprepstmt = null;
 
         try {
-            jdbcprepstmt = jdbcconn.prepareStatement(deleteSQL);
-            jdbcprepstmt.setString(1, cardid);
+            jdbcprepstmt = jdbcconn.prepareStatement(deleteCardsSQL);
+            jdbcprepstmt.setTimestamp(1, Timestamp.valueOf(LocalDateTime.now()));
+            jdbcprepstmt.setString(2, "User");
+            jdbcprepstmt.setString(3, cardId);
+
+            jdbcprepstmt.executeUpdate();
+            jdbcconn.commit();
+
+            jdbcprepstmt = jdbcconn.prepareStatement(deleteCardDetailsSQL);
+            jdbcprepstmt.setTimestamp(1, Timestamp.valueOf(LocalDateTime.now()));
+            jdbcprepstmt.setString(2, "User");
+            jdbcprepstmt.setString(3, cardId);
 
             jdbcprepstmt.executeUpdate();
             jdbcconn.commit();
@@ -432,14 +395,16 @@ public class FlashcardDAO {
         }
     }
 
-    protected void deleteDeck(String deckname)
+    protected void deleteDeck(String deckName)
             throws SQLException {
-        String deleteSQL = "Delete from Decks where DeckID = ?";
+        String deleteDecksSQL = "Update Decks set DeletionDate = ?, DeletedBy = ? where DeckID = ?";
         PreparedStatement jdbcprepstmt = null;
 
         try {
-            jdbcprepstmt = jdbcconn.prepareStatement(deleteSQL);
-            jdbcprepstmt.setString(1, getDeckID(deckname));
+            jdbcprepstmt = jdbcconn.prepareStatement(deleteDecksSQL);
+            jdbcprepstmt.setTimestamp(1, Timestamp.valueOf(LocalDateTime.now()));
+            jdbcprepstmt.setString(2, "User");
+            jdbcprepstmt.setString(3, getDeckID(deckName));
 
             jdbcprepstmt.executeUpdate();
             jdbcconn.commit();
@@ -451,18 +416,18 @@ public class FlashcardDAO {
         }
     }
 
-    protected void exportToCSV(String deck, File file) throws SQLException {
+    protected void exportToCSV(String deckName, File file) throws SQLException {
         PreparedStatement jdbcprepstmt = null;
         ResultSet rs;
         try {
-            String exportCSV = "SELECT c.CardID, c.Front, c.Back, d.DeckID, d.DeckName " +
+            String readCardsDecksSQL = "SELECT c.CardID, c.Front, c.Back, d.DeckID, d.DeckName " +
                     "FROM Cards c " +
                     "JOIN DeckCards dc ON c.CardID = dc.CardID " +
                     "JOIN Decks d ON dc.DeckID = d.DeckID " +
-                    "WHERE d.DeckName = ?";
+                    "WHERE c.DeletionDate is null AND d.DeckName = ?";
 
-            jdbcprepstmt = jdbcconn.prepareStatement(exportCSV);
-            jdbcprepstmt.setString(1, deck);
+            jdbcprepstmt = jdbcconn.prepareStatement(readCardsDecksSQL);
+            jdbcprepstmt.setString(1, deckName);
             rs = jdbcprepstmt.executeQuery();
 
             if (file != null) {
@@ -474,7 +439,7 @@ public class FlashcardDAO {
                             .append(rs.getString("Front")).append(",")
                             .append(rs.getString("Back")).append(",")
                             .append(rs.getString("DeckID")).append(",")
-                            .append(rs.getString("DeckName")).append(",\n");
+                            .append(rs.getString("DeckName")).append("\n");
                 }
                 writer.flush();
                 writer.close();
@@ -486,19 +451,19 @@ public class FlashcardDAO {
         }
     }
 
-    protected void exportToJSON(String deck, File file) throws SQLException {
+    protected void exportToJSON(String deckName, File file) throws SQLException {
         List<Map<String, Object>> cardList = new ArrayList<>();
         PreparedStatement jdbcprepstmt = null;
         ResultSet rs;
         try {
-            String exportJSON = "SELECT c.CardID, c.Front, c.Back, d.DeckID, d.DeckName " +
+            String readCardsDecksSQL = "SELECT c.CardID, c.Front, c.Back, d.DeckID, d.DeckName " +
                     "FROM Cards c " +
                     "JOIN DeckCards dc ON c.CardID = dc.CardID " +
                     "JOIN Decks d ON dc.DeckID = d.DeckID " +
-                    "WHERE d.DeckName = ?";
+                    "WHERE c.DeletionDate is null AND d.DeckName = ?";
 
-            jdbcprepstmt = jdbcconn.prepareStatement(exportJSON);
-            jdbcprepstmt.setString(1, deck);
+            jdbcprepstmt = jdbcconn.prepareStatement(readCardsDecksSQL);
+            jdbcprepstmt.setString(1, deckName);
             rs = jdbcprepstmt.executeQuery();
 
             while (rs.next()) {
@@ -523,7 +488,8 @@ public class FlashcardDAO {
         }
     }
 
-    protected void importFromCSV(File file) {
+    protected String importFromCSV(File file) {
+        String deckName = null;
         try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
             String line;
             boolean isHeader = true;
@@ -537,7 +503,8 @@ public class FlashcardDAO {
                 String[] data = line.split(",");
                 if (data.length == 5) {
                     if (getDeckID(data[4]).isEmpty()) {
-                        createDeck(data[4]);
+                        createDeck(data[4], null);
+                        deckName = data[4];
                     }
                     createCard(data[0], data[1], data[2], data[4]);
                     System.out.println("CardID: " + data[0] + ", Front: " + data[1] + ", Back: " + data[2] + ", DeckID: " + data[3] + ", DeckName: " + data[4]);
@@ -546,9 +513,11 @@ public class FlashcardDAO {
         } catch (IOException | SQLException e) {
             throw new RuntimeException(e.getMessage());
         }
+        return deckName;
     }
 
-    protected void importFromJSON(File file) {
+    protected String importFromJSON(File file) {
+        String deckName = null;
         GsonBuilder gsonBuilder = new GsonBuilder();
         gsonBuilder.registerTypeAdapter(StringProperty.class, new StringPropertyAdapter());
         gsonBuilder.excludeFieldsWithoutExposeAnnotation();
@@ -562,7 +531,8 @@ public class FlashcardDAO {
 
             for (Flashcard flashcard : flashcards) {
                 if (getDeckID(flashcard.getDeckName()).isEmpty()) {
-                    createDeck(flashcard.getDeckName());
+                    createDeck(flashcard.getDeckName(), null);
+                    deckName = flashcard.getDeckName();
                 }
                 createCard(flashcard.getCardID(), flashcard.getFront(), flashcard.getBack(), flashcard.getDeckName());
                 System.out.println("Front: " + flashcard.getFront() + ", Back: " + flashcard.getBack() + ", DeckName: " + flashcard.getDeckName());
@@ -570,5 +540,6 @@ public class FlashcardDAO {
         } catch (IOException | SQLException e) {
             throw new RuntimeException(e.getMessage());
         }
+        return deckName;
     }
 }

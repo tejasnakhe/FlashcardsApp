@@ -62,8 +62,8 @@ public class FlashcardViewModel {
         availableCards.add(new Flashcard(id, front, back, deck));
     }
 
-    protected void createNewDeck(String deckName) throws SQLException {
-        dao.createDeck(deckName);
+    protected void createNewDeck(String deckName, String deckDescription) throws SQLException {
+        dao.createDeck(deckName, deckDescription);
         deckList.add(deckName);
     }
 
@@ -83,10 +83,10 @@ public class FlashcardViewModel {
         dao.updateReviewableStatus(cardId);
     }
 
-    protected void editCard(String front, String back, String deck, String cardid) throws SQLException {
-        dao.editCard(front, back, deck, cardid);
+    protected void editCard(String front, String back, String deck, String cardId) throws SQLException {
+        dao.editCard(front, back, deck, cardId);
         for (Flashcard card : availableCards) {
-            if (card.getCardID().equals(cardid)) {
+            if (card.getCardID().equals(cardId)) {
                 // By calling set() on the StringProperty, the TableView (listening to this property)
                 // will automatically update the cell.
                 card.frontProperty().set(front);
@@ -97,8 +97,8 @@ public class FlashcardViewModel {
         }
     }
 
-    protected void renameDeck(String oldName, String newName) throws SQLException {
-        dao.renameDeck(oldName, newName);
+    protected void editDeck(String oldName, String newName, String newDescription) throws SQLException {
+        dao.editDeck(oldName, newName, newDescription);
         for (Flashcard card : availableCards) {
             if (card.getDeckName().equals(oldName)) {
                 card.deckNameProperty().set(newName);
@@ -111,28 +111,28 @@ public class FlashcardViewModel {
         availableCards.removeIf(card -> card.getCardID().equals(cardId));
     }
 
-    protected void deleteDeck(String deckname) throws SQLException {
-        dao.deleteDeck(deckname);
-        deckList.remove(deckname);
+    protected void deleteDeck(String deckName) throws SQLException {
+        dao.deleteDeck(deckName);
+        deckList.remove(deckName);
     }
 
-    protected List<Flashcard> getReviewableCardInfo(String deckname) throws SQLException {
-        return dao.getReviewableCardInfo(deckname);
+    protected List<Flashcard> getReviewableCardInfo(String deckName) throws SQLException {
+        return dao.getReviewableCardInfo(deckName);
     }
 
-    protected void exportToCSV(String deck, File file) throws SQLException {
-        dao.exportToCSV(deck, file);
+    protected void exportToCSV(String deckName, File file) throws SQLException {
+        dao.exportToCSV(deckName, file);
     }
 
     protected void importFromCSV(File file) throws SQLException {
-        dao.importFromCSV(file);
+        deckList.addFirst(dao.importFromCSV(file));
     }
 
-    protected void exportToJSON(String deck, File file) throws SQLException {
-        dao.exportToJSON(deck, file);
+    protected void exportToJSON(String deckName, File file) throws SQLException {
+        dao.exportToJSON(deckName, file);
     }
 
     protected void importFromJSON(File file) throws SQLException {
-        dao.importFromJSON(file);
+        deckList.addFirst(dao.importFromJSON(file));
     }
 }
