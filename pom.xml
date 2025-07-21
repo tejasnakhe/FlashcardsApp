@@ -72,9 +72,9 @@
                         <id>default-cli</id>
                         <configuration>
                             <mainClass>org.example.flashcardsapp/org.example.flashcardsapp.FlashcardApplication</mainClass>
-                            <launcher>app</launcher>
-                            <jlinkZipName>FlashcardApp</jlinkZipName>
-                            <jlinkImageName>flashcardapp</jlinkImageName>
+                            <launcher>Flashcards</launcher>
+                            <jlinkZipName>Flashcards</jlinkZipName>
+                            <jlinkImageName>Flashcards</jlinkImageName>
                             <noManPages>true</noManPages>
                             <stripDebug>true</stripDebug>
                             <noHeaderFiles>true</noHeaderFiles>
