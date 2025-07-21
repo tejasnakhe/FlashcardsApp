@@ -14,6 +14,13 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 public class FlashcardDAO {
+    private enum ImportAction {
+        INSERT_NEW,           // Card does not exist in DB
+        UNDELETE_AND_UPDATE,  // Card exists and is soft-deleted
+        UPDATE_ACTIVE,        // Card exists and is active (content might be updated)
+        SKIP_ACTIVE_SAME_CONTENT // Card exists and is active with same content (optional)
+    }
+
     private final Connection jdbcconn;
 
     public FlashcardDAO(Connection conn) {
@@ -119,7 +126,7 @@ public class FlashcardDAO {
                 "FROM Cards c " +
                 "JOIN CardDetails cd ON c.CardID = cd.CardID " +
                 "JOIN DeckCards dc ON c.CardID = dc.CardID " +
-                "WHERE dc.DeckID = (SELECT DeckID FROM Decks WHERE DeckName = ?) " +
+                "WHERE c.DeletionDate IS NULL AND dc.DeckID = (SELECT DeckID FROM Decks WHERE DeckName = ?) " +
                 "AND IsReviewable = 1;";
         PreparedStatement jdbcprepstmt = null;
         List<Flashcard> card = new ArrayList<>(List.of());
@@ -488,6 +495,186 @@ public class FlashcardDAO {
         }
     }
 
+    protected ImportAction getImportCardAction(String cardId, String front, String back) throws SQLException {
+        PreparedStatement jdbcprepstmt = null;
+        ResultSet rs = null;
+
+        try {
+            String readCardsSQL = "SELECT CardID, Front, Back, DeletionDate FROM Cards WHERE CardID = ?";
+            jdbcprepstmt = jdbcconn.prepareStatement(readCardsSQL);
+            jdbcprepstmt.setString(1, cardId);
+            rs = jdbcprepstmt.executeQuery();
+
+            if (rs.next()) {
+                Timestamp deletionDate = rs.getTimestamp("DeletionDate");
+                String existingFront = rs.getString("Front");
+                String existingBack = rs.getString("Back");
+
+                if (deletionDate != null) {
+                    return ImportAction.UNDELETE_AND_UPDATE;
+                } else {
+                    // Card is active. Decide if it needs an update.
+                    if (front.equals(existingFront) && back.equals(existingBack)) {
+                        return ImportAction.SKIP_ACTIVE_SAME_CONTENT; // Content is the same
+                    } else {
+                        return ImportAction.UPDATE_ACTIVE; // Content differs, needs update
+                    }
+                }
+            } else {
+                return ImportAction.INSERT_NEW; // Card does not exist
+            }
+        } finally {
+            if (rs != null) {
+                try {
+                    rs.close();
+                } catch (SQLException e) { /* Log or ignore */ }
+            }
+            closePrepStmt(jdbcprepstmt);
+        }
+    }
+
+    protected ImportAction getImportDeckAction(String deckName) throws SQLException { // Use ImportAction
+        PreparedStatement jdbcprepstmt = null;
+        ResultSet rs = null;
+
+        try {
+            String readDeckSQL = "SELECT DeletionDate FROM Decks WHERE DeckName = ?";
+            jdbcprepstmt = jdbcconn.prepareStatement(readDeckSQL);
+            jdbcprepstmt.setString(1, deckName);
+            rs = jdbcprepstmt.executeQuery();
+
+            if (rs.next()) {
+                Timestamp deletionDate = rs.getTimestamp("DeletionDate");
+
+                if (deletionDate != null) {
+                    return ImportAction.UNDELETE_AND_UPDATE;
+                } else {
+                    return ImportAction.SKIP_ACTIVE_SAME_CONTENT;
+                }
+            } else {
+                return ImportAction.INSERT_NEW;
+            }
+        } finally {
+            if (rs != null) {
+                try {
+                    rs.close();
+                } catch (SQLException e) { /* Log or ignore */ }
+            }
+            closePrepStmt(jdbcprepstmt);
+        }
+    }
+
+    protected void createCardForImport(String cardId, String front, String back, String deckName) throws SQLException {
+        PreparedStatement jdbcprepstmt = null;
+
+        try {
+            ImportAction action = getImportCardAction(cardId, front, back);
+
+            switch (action) {
+                case INSERT_NEW:
+                    System.out.println("Card '" + cardId + "' does not exist. Inserting new card for import.");
+                    createCard(cardId, front, back, deckName);
+                    break;
+
+                case UNDELETE_AND_UPDATE:
+                    System.out.println("Card '" + cardId + "' found as soft-deleted. Undeleting and updating for import.");
+                    String updateCardsSQL = "UPDATE Cards SET Front = ?, Back = ?, DeletionDate = NULL, DeletedBy = NULL, IsReviewable = 1 WHERE CardID = ?";
+                    jdbcprepstmt = jdbcconn.prepareStatement(updateCardsSQL);
+                    jdbcprepstmt.setString(1, front);
+                    jdbcprepstmt.setString(2, back);
+                    jdbcprepstmt.setString(3, cardId);
+                    jdbcprepstmt.executeUpdate();
+                    jdbcconn.commit();
+
+                    String updateDeckCardsSQL = "UPDATE DeckCards SET DeckID = ? WHERE CardID = ?";
+                    jdbcprepstmt = jdbcconn.prepareStatement(updateDeckCardsSQL);
+                    jdbcprepstmt.setString(1, getDeckID(deckName));
+                    jdbcprepstmt.setString(2, cardId);
+                    jdbcprepstmt.executeUpdate();
+                    jdbcconn.commit();
+
+                    String updateCardDetailsSQL = "UPDATE CardDetails SET Repetitions = 0, ReviewInterval = 1, DeletionDate = NULL, DeletedBy = NULL WHERE CardID = ?";
+                    jdbcprepstmt = jdbcconn.prepareStatement(updateCardDetailsSQL);
+                    jdbcprepstmt.setString(1, cardId);
+                    jdbcprepstmt.executeUpdate();
+                    jdbcconn.commit();
+
+                    break;
+
+                case UPDATE_ACTIVE:
+                    System.out.println("Card '" + cardId + "' found active with different content. Updating for import.");
+                    String updateActiveCardsSQL = "UPDATE Cards SET Front = ?, Back = ? WHERE CardID = ?";
+                    jdbcprepstmt = jdbcconn.prepareStatement(updateActiveCardsSQL);
+                    jdbcprepstmt.setString(1, front);
+                    jdbcprepstmt.setString(2, back);
+                    jdbcprepstmt.setString(3, cardId);
+                    jdbcprepstmt.executeUpdate();
+                    jdbcconn.commit();
+
+                    String updateActiveDeckCardsSQL = "UPDATE DeckCards SET DeckID = ? WHERE CardID = ?";
+                    jdbcprepstmt = jdbcconn.prepareStatement(updateActiveDeckCardsSQL);
+                    jdbcprepstmt.setString(1, getDeckID(deckName));
+                    jdbcprepstmt.setString(2, cardId);
+                    jdbcprepstmt.executeUpdate();
+                    jdbcconn.commit();
+
+                    break;
+
+                case SKIP_ACTIVE_SAME_CONTENT:
+                    System.out.println("Card '" + cardId + "' found active with same content. Skipping import update.");
+                    break;
+            }
+
+        } catch (Exception e) {
+            jdbcconn.rollback();
+            throw new RuntimeException("Error during import of card " + cardId + ": " + e.getMessage(), e);
+        } finally {
+            closePrepStmt(jdbcprepstmt);
+        }
+
+        createDeckCardEntry(cardId, getDeckID(deckName));
+    }
+
+    // Inside your class
+    protected void createDeckForImport(String deckName) throws SQLException {
+        PreparedStatement jdbcprepstmt = null;
+
+        try {
+            ImportAction action = getImportDeckAction(deckName);
+
+            switch (action) {
+                case INSERT_NEW:
+                    System.out.println("Deck '" + deckName + "' does not exist. Inserting new deck for import.");
+                    String insertDeckSQL = "INSERT INTO Decks(DeckName) VALUES (?)";
+                    jdbcprepstmt = jdbcconn.prepareStatement(insertDeckSQL);
+                    jdbcprepstmt.setString(1, deckName);
+                    jdbcprepstmt.executeUpdate();
+                    jdbcconn.commit();
+                    break;
+
+                case UNDELETE_AND_UPDATE:
+                    System.out.println("Deck '" + deckName + "' found as soft-deleted. Undeleting and reactivating.");
+                    String updateUndeleteSQL = "UPDATE Decks SET DeletionDate = NULL, DeletedBy = NULL WHERE DeckName = ?";
+
+                    jdbcprepstmt = jdbcconn.prepareStatement(updateUndeleteSQL);
+                    jdbcprepstmt.setString(1, deckName);
+                    jdbcprepstmt.executeUpdate();
+                    jdbcconn.commit();
+                    break;
+
+                case SKIP_ACTIVE_SAME_CONTENT:
+                    System.out.println("Deck '" + deckName + "' found active. Skipping import action as no new description is provided.");
+                    break;
+            }
+
+        } catch (Exception e) {
+            jdbcconn.rollback();
+            throw new RuntimeException("Error during import of deck " + deckName + ": " + e.getMessage(), e);
+        } finally {
+            closePrepStmt(jdbcprepstmt);
+        }
+    }
+
     protected String importFromCSV(File file) {
         String deckName = null;
         try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
@@ -502,11 +689,10 @@ public class FlashcardDAO {
 
                 String[] data = line.split(",");
                 if (data.length == 5) {
-                    if (getDeckID(data[4]).isEmpty()) {
-                        createDeck(data[4], null);
-                        deckName = data[4];
-                    }
-                    createCard(data[0], data[1], data[2], data[4]);
+                    createDeckForImport(data[4]);
+                    deckName = data[4];
+
+                    createCardForImport(data[0], data[1], data[2], data[4]);
                     System.out.println("CardID: " + data[0] + ", Front: " + data[1] + ", Back: " + data[2] + ", DeckID: " + data[3] + ", DeckName: " + data[4]);
                 }
             }
@@ -530,11 +716,10 @@ public class FlashcardDAO {
             List<Flashcard> flashcards = gson.fromJson(reader, listType);
 
             for (Flashcard flashcard : flashcards) {
-                if (getDeckID(flashcard.getDeckName()).isEmpty()) {
-                    createDeck(flashcard.getDeckName(), null);
-                    deckName = flashcard.getDeckName();
-                }
-                createCard(flashcard.getCardID(), flashcard.getFront(), flashcard.getBack(), flashcard.getDeckName());
+                createDeckForImport(flashcard.getDeckName());
+                deckName = flashcard.getDeckName();
+
+                createCardForImport(flashcard.getCardID(), flashcard.getFront(), flashcard.getBack(), flashcard.getDeckName());
                 System.out.println("Front: " + flashcard.getFront() + ", Back: " + flashcard.getBack() + ", DeckName: " + flashcard.getDeckName());
             }
         } catch (IOException | SQLException e) {
